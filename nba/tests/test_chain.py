@@ -607,3 +607,105 @@ def test_prizepicks_false_adjusted_odds_becomes_na():
 ])
 def test_to_float_parses_numeric_prefix(value, expected):
     assert sheets_helper.to_float(value) == expected
+
+
+class _FormatWS:
+    def __init__(self, title, wid):
+        self.title = title
+        self.id = wid
+        self.row_count = 100
+        self.col_count = 10
+        self.writes = []
+
+    def update(self, values, range_name, value_input_option):
+        self.writes.append(values)
+
+    def batch_clear(self, ranges):
+        self.writes.append(ranges)
+
+
+class _FormatBook:
+    def __init__(self):
+        self.live = _FormatWS("PP+CD", 1)
+        self.test = _FormatWS("PP+CD TEST", 2)
+        self.batches = []
+
+    def open_by_key(self, key):
+        return self
+
+    def worksheet(self, title):
+        for ws in (self.live, self.test):
+            if ws.title == title:
+                return ws
+        raise AssertionError(title)
+
+    def fetch_sheet_metadata(self, params):
+        assert params["ranges"][0].startswith("'PP+CD'!")
+        date = {"numberFormat": {"type": "DATE", "pattern": "m/d/yyyy"}}
+        return {"sheets": [{
+            "properties": {"sheetId": 1},
+            "data": [{"rowData": [
+                {"values": [
+                    {"userEnteredValue": {"stringValue": h},
+                     "userEnteredFormat": {"textFormat": {"bold": True}}}
+                    for h in ["Date", "Start Time (CST)", "True Price", "Scheduled At"]
+                ]},
+                {"values": [
+                    {"userEnteredValue": {"numberValue": 46385}, "userEnteredFormat": date},
+                    {"userEnteredValue": {"numberValue": 0.5},
+                     "userEnteredFormat": {"numberFormat": {"type": "TIME", "pattern": "h:mm am/pm"}}},
+                    {"userEnteredValue": {"numberValue": -101}, "userEnteredFormat": date},
+                    {"userEnteredValue": {"stringValue": "2026-12-30T01:00:00Z"}},
+                ]},
+            ]}],
+        }]}
+
+    def batch_update(self, body):
+        self.batches.extend(body["requests"])
+
+
+def test_writer_preserves_dates_and_formats_only_test_tab():
+    book = _FormatBook()
+    store = sheets_helper.SheetsStore(book)
+    grid = [
+        ["Date", "Start Time (CST)", "True Price", "Scheduled At"],
+        [46385, 0.5, -101, "2026-12-30T01:00:00Z"],
+        ["2026-12-29", "1:00 PM", -110, "2026-12-30T01:00:00Z"],
+    ]
+    store.write_test_tab("book", "PP+CD", grid)
+    assert book.live.writes == []
+    written = book.test.writes[0]
+    assert written[1][0] == 46385
+    assert written[2] == [46385, 13 / 24, -110, "2026-12-30T01:00:00Z"]
+    assert book.batches
+    assert {r["repeatCell"]["range"]["sheetId"] for r in book.batches} == {2}
+
+    formats = {}
+    for req in book.batches:
+        rc = req["repeatCell"]
+        if rc["range"]["startRowIndex"] == 1:
+            formats[rc["range"]["startColumnIndex"]] = rc["cell"]["userEnteredFormat"].get("numberFormat")
+    assert formats[0] == {"type": "DATE", "pattern": "m/d/yyyy"}
+    assert formats[1]["type"] == "TIME"
+    assert formats[2]["type"] == "NUMBER"
+
+    from chain import tab_format
+    with pytest.raises(ValueError, match="non-TEST"):
+        tab_format.format_requests(book.live, "PP+CD", grid, {})
+
+
+def test_date_normalization_for_draftkings_and_injuries():
+    from chain import cheat_sheet, tab_format
+    grid = [
+        ["Date", "Game Start Time (DRAFTTABLE)", "EST. Return Date", "Player"],
+        ["12/29", "12/29/2026 08:00PM", "Oct 1", "12/29"],
+        ["n/a", "", "", "2026-12-29"],
+    ]
+    out = tab_format.normalize_date_columns(grid, now=datetime(2026, 12, 29, tzinfo=CT))
+    assert out[1][0] == 46385
+    assert out[1][1] == pytest.approx(46385 + 20 / 24)
+    assert out[1][2] == 46296
+    assert out[1][3] == "12/29"
+    assert out[2] == grid[2]
+    assert cheat_sheet._display_date("46385") == "Tue Dec 29 2026 00:00:00 GMT-0600 (Central Standard Time)"
+    assert cheat_sheet._display_date("12/29") == "12/29"

@@ -178,3 +178,5 @@ data, and lets the rest of the chain continue.
 - **`combineNBAProjections` without NBA RW:** uses only STATAPI, SportsLine, and FanDuel. The NBA RW workbook is no longer read; if SportsLine and FanDuel return nothing, STATAPI is still used, and if all three are empty the previous TEST tab is kept.
 - **`updateComboData` dates:** `Date` uses Central Time for timestamps with a timezone, matching the original Apps Script, instead of the UTC date.
 - **`fetchPrizePicksnfl` times:** `Start Time (CST)` is the actual Central Standard Time. The original subtracted six hours and then formatted in GMT-6, showing times six hours early.
+- **Formatting:** each TEST tab copies cell and number formatting from its corresponding live tab (read-only), and date/time columns are stored as Google Sheets dates and times. Default formats are used if the live tab has none. The live `PP+CD` `True Price` column displays some odds as 1899 dates; the TEST tab keeps that column numeric.
+- **Inputs during parallel testing:** downstream steps read the existing live input tabs, not the other TEST tabs. At cutover, switch these steps over together so each one reads the newly written output.

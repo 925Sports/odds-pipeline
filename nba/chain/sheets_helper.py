@@ -195,7 +195,9 @@ class SheetsStore:
         target = test_tab_name(live_tab_name)
         if not target.endswith(" TEST"):
             raise ValueError(f"Refusing to write non-TEST tab: {target!r}")
-        clean = _sanitize_grid(grid)
+        from .tab_format import normalize_date_columns
+
+        clean = normalize_date_columns(_sanitize_grid(grid))
         if not clean:
             return target
         ss = self.open_book(spreadsheet_id, label=label)
@@ -224,6 +226,7 @@ class SheetsStore:
                 ws.batch_clear([f"A{len(clean) + 1}:{_col_letter(old_cols)}{old_rows}"])
             if old_cols > cols:
                 ws.batch_clear([f"{_col_letter(cols + 1)}1:{_col_letter(old_cols)}{len(clean)}"])
+            self._format_test_tab(ss, ws, live_tab_name, clean)
         except APIError as e:
             status = getattr(getattr(e, "response", None), "status_code", None)
             if status == 403:
@@ -233,3 +236,22 @@ class SheetsStore:
                 ) from e
             raise
         return target
+
+    def _format_test_tab(self, ss, ws, live_tab_name: str, grid: list[list[Any]]) -> None:
+        from .tab_format import format_requests, live_formats
+
+        if not str(ws.title).endswith(" TEST"):
+            raise ValueError(f"Refusing to format non-TEST tab: {ws.title!r}")
+        live_name = live_tab_name[:-5] if live_tab_name.endswith(" TEST") else live_tab_name
+        try:
+            live_ws = self._find_worksheet(ss, live_name)
+            source = live_formats(ss, live_ws, len(grid[0]), _col_letter) if live_ws is not None else {}
+        except APIError as e:
+            print(f"  warning: could not read formatting from '{live_name}' ({e}); using default formats")
+            source = {}
+        try:
+            requests = format_requests(ws, live_name, grid, source)
+            if requests:
+                ss.batch_update({"requests": requests})
+        except APIError as e:
+            print(f"  warning: data written to '{ws.title}', but formatting failed ({e})")

@@ -6,6 +6,8 @@ NBA CHEAT SHEET AND PROPS and writes the 39-column cheat sheet to
 """
 import math
 import re
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import unicodedata
 from typing import Any
 
@@ -119,6 +121,18 @@ def _idx(headers: list[Any], name: str) -> int:
         return headers.index(name)
     except ValueError:
         return -1
+
+
+def _display_date(psr_date: Any) -> Any:
+    """Match Apps Script Date.toString() for a DraftKings date from Google Sheets."""
+    if not re.fullmatch(r"\d+(?:\.\d+)?", str(psr_date)):
+        return psr_date
+    serial = float(psr_date)
+    if not 30000 < serial < 100000:
+        return psr_date
+    dt = (datetime(1899, 12, 30) + timedelta(days=serial)).replace(tzinfo=ZoneInfo("America/Chicago"))
+    zone = "Central Daylight Time" if dt.dst() else "Central Standard Time"
+    return dt.strftime("%a %b %d %Y %H:%M:%S GMT%z") + f" ({zone})"
 
 
 def transform(
@@ -389,7 +403,7 @@ def transform(
             psr["position"],
             psr["team"],
             psr["slateType"],
-            psr["date"],
+            _display_date(psr["date"]),
             f"{psr['slateType']} {display_role}",
             js_fixed(psr["salary"], 0),
             psr["draftableId"],
