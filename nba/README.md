@@ -161,6 +161,15 @@ Every step writes **only** to `<TAB> TEST` so live tabs and downstream consumers
 | 10 | `dfs_cheat_sheet` | `combineSheetsSafely` + `updateDFSCheatWithPPFantasy` | `NBA DFS CHEAT SHEET TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
 | 11 | `pp_combo` | `mergePPandCombo` | `PP+CD TEST` | PRIZEPICKS NBA CHEAT SHEET WITH PROPS (`1wJQkHC1…`) |
 
+### PrizePicks (no API key needed)
+
+The `prizepicks` step uses the same public endpoint as the original `fetchPrizePicksnfl`:
+`https://partner-api.prizepicks.com/projections?league_id=7&single_stat=true`,
+with browser-like headers. It retries up to 3 attempts with backoff. If PrizePicks
+blocks the request, rate-limits it, or returns empty data, the step logs the
+reason, records NBA in `FailedLeagues TEST`, keeps the previous `Prizepicks TEST`
+data, and lets the rest of the chain continue.
+
 ### Deliberate fixes vs original Apps Scripts
 - **Keep previous data on fetch/empty failure:** `drafttable`, `prizepicks`, `projections`, and downstream steps never clear their TEST tab before fetching or on empty/error responses.
 - **`FailedLeagues TEST` workbook bug fixed:** original `checkForFailedLeagues` pointed to an unrelated workbook (`1-Vc6fkKc…`); failures now log to `FailedLeagues TEST` in the main workbook.

@@ -160,7 +160,31 @@ def test_ud_filter_skips_cleanly_when_source_denied():
 
 
 # ------------------------------------------------------------ Step 4: PrizePicks
-def test_prizepicks_parses_payload_and_skips_without_key():
+class PPResponse:
+    def __init__(self, status, payload=None, text="", headers=None):
+        self.status_code = status
+        self.payload = payload
+        self.text = text
+        self.headers = headers or {}
+
+    def json(self):
+        if self.payload is None:
+            raise ValueError("not JSON")
+        return self.payload
+
+
+class PPSession:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def get(self, url, headers=None, timeout=30):
+        self.calls.append((url, dict(headers or {})))
+        if len(self.responses) > 1:
+            return self.responses.pop(0)
+        return self.responses[0]
+
+def test_prizepicks_parses_payload_and_writes_without_key(monkeypatch):
     payload = {
         "data": [{
             "id": "proj-1",
@@ -196,9 +220,19 @@ def test_prizepicks_parses_payload_and_skips_without_key():
     assert row[10] == "2026-12-29"
     assert row[11] == "7:00 PM"
 
+    monkeypatch.delenv("PRIZEPICKS_API_KEY", raising=False)
+    sess = PPSession([PPResponse(200, payload)])
     store = FakeStore()
-    with pytest.raises(sheets_helper.StepSkipped, match="PRIZEPICKS_API_KEY"):
-        prizepicks.run(store, api_key="")
+    res = prizepicks.run(store, session=sess)
+    assert res == {"tab": "Prizepicks TEST", "rows": 1}
+    assert store.written[(sheets_helper.MAIN_SPREADSHEET_ID, "Prizepicks TEST")] == grid
+    url, headers = sess.calls[0]
+    assert url == "https://partner-api.prizepicks.com/projections?league_id=7&single_stat=true"
+    assert "Authorization" not in headers
+    assert headers["User-Agent"].startswith("Mozilla/5.0")
+    assert headers["Accept"] == "application/json"
+    assert headers["Referer"] == "https://app.prizepicks.com"
+    assert headers["Origin"] == "https://app.prizepicks.com"
 
 
 # ------------------------------------------------------------ Step 5: PROJECTIONS
@@ -435,7 +469,68 @@ def test_chain_quiet_hours_and_skip_handling(monkeypatch):
     # 2 PM CT -> runs selected step; StepSkipped is recorded cleanly (not failed)
     day_now = datetime(2026, 12, 29, 14, 0, tzinfo=CT).astimezone(timezone.utc)
     monkeypatch.delenv("PRIZEPICKS_API_KEY", raising=False)
+    monkeypatch.setattr(prizepicks.requests, "get", PPSession([PPResponse(200, {"data": []})]).get)
+    monkeypatch.setattr(prizepicks.time, "sleep", lambda _: None)
     res = nba_chain.run_chain(store, now_utc=day_now, only_steps=["prizepicks"])
     assert res["quiet"] is False
     assert len(res["skipped"]) == 1 and res["skipped"][0][0] == "prizepicks"
     assert res["failed"] == []
+
+import requests  # noqa: E402
+
+
+@pytest.mark.parametrize("response,expected", [
+    (PPResponse(403, text="Forbidden"), "HTTP 403"),
+    (PPResponse(429, text="Too many requests"), "HTTP 429"),
+    (PPResponse(503, text="<html>Cloudflare challenge</html>"), "Cloudflare"),
+    (PPResponse(200, text="<html>PerimeterX px-captcha</html>"), "PerimeterX"),
+    (PPResponse(200, text="<html></html>", headers={"cf-mitigated": "challenge"}), "Cloudflare"),
+    (PPResponse(200, {"data": []}), "empty data"),
+])
+def test_prizepicks_unavailable_records_failure_and_keeps_previous_data(monkeypatch, response, expected):
+    monkeypatch.delenv("PRIZEPICKS_API_KEY", raising=False)
+    sleeps = []
+    monkeypatch.setattr(prizepicks.time, "sleep", sleeps.append)
+    main = sheets_helper.MAIN_SPREADSHEET_ID
+    previous = [["Player Name"], ["Previous Player"]]
+    store = FakeStore()
+    store.written[(main, "Prizepicks TEST")] = previous
+    sess = PPSession([response])
+
+    monkeypatch.setattr(prizepicks.requests, "get", sess.get)
+    monkeypatch.setattr(nba_chain, "STEPS", [
+        ("prizepicks", prizepicks.run),
+        ("next", lambda s: {"tab": "NEXT TEST", "rows": 1}),
+    ])
+    day_now = datetime(2026, 12, 29, 14, 0, tzinfo=CT).astimezone(timezone.utc)
+    res = nba_chain.run_chain(store, now_utc=day_now)
+
+    assert len(sess.calls) == 3
+    assert sleeps == [2, 4]
+    assert res["failed"] == []
+    assert len(res["skipped"]) == 1
+    assert expected in res["skipped"][0][1]
+    assert [name for name, _ in res["ok"]] == ["next"]
+    assert store.written[(main, "Prizepicks TEST")] == previous
+    assert store.written[(main, "FailedLeagues TEST")] == [["League ID", "League Name"], [7, "NBA"]]
+    assert all(tab.endswith(" TEST") for _, tab in store.written)
+
+
+def test_prizepicks_retries_transient_error_and_supports_optional_key():
+    class Flaky(PPSession):
+        def get(self, url, headers=None, timeout=30):
+            if not self.calls:
+                self.calls.append((url, dict(headers or {})))
+                raise requests.Timeout("timed out")
+            return super().get(url, headers=headers, timeout=timeout)
+
+    payload = {"data": [{"id": "1", "attributes": {}}]}
+    sess = Flaky([PPResponse(200, payload)])
+    sleeps = []
+    assert prizepicks.fetch_prizepicks(session=sess, sleep_fn=sleeps.append) == payload
+    assert len(sess.calls) == 2
+    assert sleeps == [2]
+
+    keyed = PPSession([PPResponse(200, payload)])
+    prizepicks.fetch_prizepicks("test-only-key", session=keyed)
+    assert keyed.calls[0][1]["Authorization"] == "Bearer test-only-key"

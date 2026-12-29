@@ -40,7 +40,7 @@ jobs:
       - name: Run NBA processing chain (TEST tabs only)
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          PRIZEPICKS_API_KEY: ${{ secrets.PRIZEPICKS_API_KEY }}
+          # PrizePicks uses its public projections endpoint; no API key required.
           FORCE: ${{ inputs.force || false }}
           STEPS: ${{ inputs.steps || '' }}
         working-directory: nba
