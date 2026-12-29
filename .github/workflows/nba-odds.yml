@@ -1,0 +1,48 @@
+name: NBA odds
+
+on:
+  schedule:
+    # Every 5 minutes (UTC). The script decides what is actually due.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Pull everything now, ignoring the tip-time schedule"
+        type: boolean
+        default: false
+      live_tabs:
+        description: "Write to the real PLAYER PROPS / ODDS tabs instead of the TEST tabs"
+        type: boolean
+        default: false
+
+concurrency:
+  group: nba-odds
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run NBA odds
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          FORCE: ${{ inputs.force || false }}
+          # Repo variable WRITE_TO_LIVE_TABS=true switches every run to the live tabs.
+          WRITE_TO_LIVE_TABS: ${{ inputs.live_tabs || vars.WRITE_TO_LIVE_TABS || 'false' }}
+        working-directory: nba
+        run: python nba_odds_pilot.py

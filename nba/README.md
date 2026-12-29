@@ -1,0 +1,140 @@
+# NBA odds pilot (GitHub Actions)
+
+This is a test version of a GitHub job that replaces two of your Google Apps Scripts:
+
+| Apps Script | Writes to | Replaced by |
+|---|---|---|
+| NBA player props `getOdds` | `PLAYER PROPS` in spreadsheet `1zjrYfKHJBPnH6oW73aZc_bt_NRSP6XNFg0UDt1J_7-o` | this job, writing to **`PLAYER PROPS TEST`** |
+| NBA game odds `getOdds` | `ODDS` in "NBA GAME ODDS - SCHEDULE" `1IZuFF0Cx640LsuzmmcgSfKJ93MVG6IWWJN2zagZ9cFE` | this job, writing to **`ODDS TEST`** |
+
+During the pilot it only writes to the TEST tabs, so your live tabs and everything that reads them (`copyPlayerProps`, `updateComboData`, COMBO DATA, the betting dashboard) are not touched. You compare the TEST tab with the real tab for a few days, and only then switch over.
+
+What it changes compared with the Apps Scripts:
+
+- Gets the list of games from The Odds API's free `/events` endpoint instead of a paid `h2h` call.
+- Asks for the 45 sportsbooks that actually showed up in `PLAYER PROPS` (`bookmakers=`) instead of 7 whole regions. Every 10 books count as 1 region, so this costs 5 instead of 7.
+- **Keeps all 23 prop markets**, including double-double, triple-double, first basket, first team basket and method of first basket.
+- Gets game odds (moneyline, spread, total) for the whole slate in **one** call instead of one call per game. Game odds keep the 7 regions, because the `ODDS` tab has 81 books and listing 81 books would cost more than 7 regions.
+- Pulls props for each game based on how close that game is to tip-off, and skips games that already started.
+- Keeps the Odds API key in a GitHub secret instead of in the code.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `nba_odds_pilot.py` | The main script. One run = one check ("tick"). |
+| `config.py` | All settings you might change: markets, book lists, pacing, sheet IDs, tab names. |
+| `pacing.py` | Decides which games are due for a pull. |
+| `sheet_format.py` | Turns the API data into the same rows and layout as the Apps Script. |
+| `odds_client.py` | Talks to The Odds API and logs the credit headers. |
+| `sheets_io.py` | Reads and writes Google Sheets with the service account. |
+| `estimate_credits.py` | Offline credit estimate (no API calls). |
+| `tests/` | Offline tests with sample API responses. |
+| `.github/workflows/nba-odds-pilot.yml` | The GitHub schedule (every 5 minutes) and manual run button. |
+| `requirements.txt` | Python packages the job installs. |
+
+## How the schedule works
+
+The GitHub job wakes up every 5 minutes, but it only spends credits when something is due.
+
+| Time until that game's tip-off | Props pulled at most every |
+|---|---|
+| more than 36 hours | not pulled |
+| 8 to 36 hours | 2 hours |
+| 3 to 8 hours | 60 minutes |
+| 1 to 3 hours | 30 minutes |
+| under 1 hour | 10 minutes |
+| already started | not pulled (its last rows stay in the tab until the game leaves the API list) |
+
+- **Quiet hours:** between 2 AM and 6 AM Central nothing is pulled, unless a game starts within 8 hours.
+- **Game odds:** one bulk call every 60 minutes early in the day, every 15 minutes once the next game is within 3 hours of tip, and every 15 minutes until 4 hours after the last tip (so live games stay in `ODDS`, like today).
+- All of these numbers are in the pacing section of `config.py`.
+
+### Where "last pulled" times are kept
+
+In a small tab called **`NBA ODDS PILOT STATE`** in the props spreadsheet (`1zjrYfKH…`). The job creates it on its first run. It holds one line of text with the last pull time for each game. This is simpler and more reliable than committing a file back to the repo (which causes extra commits and can clash with other changes) or the Actions cache (which GitHub can delete at any time). If the tab is ever cleared, the job just treats every game as due once.
+
+Because games that are not due keep their previous rows, the TEST tab is rebuilt from the rows already in it plus the newly pulled games. Games that disappear from the API list (finished games) are removed, the same way the Apps Script drops them.
+
+## Setup (one time, about 15 minutes)
+
+### Step 1. Create a Google service account
+
+A service account is a "robot" Google account that GitHub uses to write to your sheets.
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) and sign in with the Google account that owns the sheets.
+2. At the top, click the project picker and choose **New project**. Name it something like `925-odds-pilot` and click **Create**.
+3. Make sure that new project is selected. In the search bar at the top, search for **Google Sheets API**, open it, and click **Enable**.
+4. In the search bar, search for **Service accounts** and open it. Click **Create service account**.
+5. Name it `nba-odds-pilot` and click **Create and continue**. You can skip the optional role steps: click **Continue**, then **Done**.
+6. Copy the service account's email address. It looks like `nba-odds-pilot@925-odds-pilot.iam.gserviceaccount.com`.
+7. Click the service account, open the **Keys** tab, click **Add key → Create new key**, pick **JSON**, and click **Create**. A `.json` file downloads. Keep it private: it works like a password.
+
+### Step 2. Share the two spreadsheets with the service account
+
+1. Open the props spreadsheet: <https://docs.google.com/spreadsheets/d/1zjrYfKHJBPnH6oW73aZc_bt_NRSP6XNFg0UDt1J_7-o/edit>
+2. Click **Share**, paste the service account email, set it to **Editor**, untick "Notify people", and click **Share**.
+3. Do the same for "NBA GAME ODDS - SCHEDULE": <https://docs.google.com/spreadsheets/d/1IZuFF0Cx640LsuzmmcgSfKJ93MVG6IWWJN2zagZ9cFE/edit>
+
+You do not need to create the TEST tabs yourself. The job creates `PLAYER PROPS TEST`, `ODDS TEST` and `NBA ODDS PILOT STATE` the first time it runs.
+
+### Step 3. Put the code in a GitHub repository
+
+Use a **private** repository, for example `925Sports/nba-odds-pilot`. Upload the contents of this folder, keeping `.github/workflows/nba-odds-pilot.yml` in that same folder path. (Nothing has been uploaded yet.)
+
+### Step 4. Add the two secrets
+
+1. In the repository, open **Settings → Secrets and variables → Actions**.
+2. Click **New repository secret**. Name: `ODDS_API_KEY`. Secret: your Odds API key. Click **Add secret**.
+3. Click **New repository secret** again. Name: `GOOGLE_SERVICE_ACCOUNT_JSON`. Secret: open the downloaded `.json` file in Notepad or TextEdit, select all, copy, and paste the whole thing, including the first `{` and last `}`. Click **Add secret**.
+
+### Step 5. Run it once by hand
+
+1. Open the **Actions** tab. If GitHub asks, enable workflows.
+2. Click **NBA odds pilot** on the left, then **Run workflow**.
+3. Leave both boxes unticked (unticked = follow the schedule, write to TEST tabs). Click **Run workflow**.
+4. When it finishes, click the run and open the log. Each API call prints a line like
+   `props 4e44986e: HTTP 200 | x-requests-last=115 x-requests-used=... x-requests-remaining=...`
+   and the end shows `Credits used this run: ...`. The key is never printed.
+5. Check the spreadsheets: `PLAYER PROPS TEST` and `ODDS TEST` should have the same layout as the real tabs.
+
+After that, the schedule runs it every 5 minutes by itself. GitHub sometimes starts scheduled runs a few minutes late; the pacing allows for that.
+
+To force a full pull for testing, run it by hand with **Pull everything now** ticked.
+
+## Comparing the TEST tabs with the real tabs
+
+For 2 or 3 days, compare `PLAYER PROPS` with `PLAYER PROPS TEST`, and `ODDS` with `ODDS TEST`:
+
+- Same header row on row 4: `id, commence_time, bookmaker, last_update, home_team, away_team, market, label, description, price, point`.
+- Same games, same sportsbooks, same markets (including the yes/no markets), same player names.
+- Prices and lines match when both were pulled around the same time.
+- Row counts are close. Small differences are normal because the two pulls happen at different minutes, and because started games are no longer refreshed by the pilot.
+
+Tip: the "Requests Used" number at the top of each TEST tab shows your account total, so you can watch daily usage while the pilot runs.
+
+## Switching to the live tabs (only after you approve)
+
+1. Turn off the Apps Script triggers for the two `getOdds` scripts, so the old and new jobs don't overwrite each other.
+2. In the repository, go to **Settings → Secrets and variables → Actions → Variables → New repository variable**. Name: `WRITE_TO_LIVE_TABS`. Value: `true`.
+3. From then on every run writes to `PLAYER PROPS` and `ODDS`. To go back, set the variable to `false` and turn the Apps Script triggers back on.
+
+`copyPlayerProps` keeps copying `PLAYER PROPS` into the main workbook as it does now.
+
+## Changing settings
+
+Open `config.py` on GitHub and click the pencil icon.
+
+- **Books:** `PROPS_BOOKMAKERS` lists the 45 books. Delete any you don't want. Cost stays at 5 regions until you get down to 40 books, then drops to 4.
+- **Markets:** `PROPS_MARKETS` has all 23. Leave them unless you decide to drop some.
+- **Pacing:** `PROPS_TIERS`, the quiet hours, and the game odds intervals.
+
+## Running the tests (optional, for a developer)
+
+```
+python -m pip install -r requirements.txt
+python -m pytest -q tests
+python estimate_credits.py
+```
+
+The tests use sample API responses and never call The Odds API.

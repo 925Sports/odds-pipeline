@@ -1,0 +1,103 @@
+{
+ "id": "4e44986e2a5932d1265491ca01915564",
+ "sport_key": "basketball_nba",
+ "sport_title": "NBA",
+ "commence_time": "2026-12-30T00:10:00Z",
+ "home_team": "Atlanta Hawks",
+ "away_team": "Chicago Bulls",
+ "bookmakers": [
+  {
+   "key": "fanduel",
+   "title": "FanDuel",
+   "last_update": "2026-12-29T16:32:48Z",
+   "markets": [
+    {
+     "key": "player_assists",
+     "last_update": "2026-12-29T16:32:48Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Josh Giddey",
+       "price": 106,
+       "point": 8.5
+      },
+      {
+       "name": "Under",
+       "description": "Josh Giddey",
+       "price": -140,
+       "point": 8.5
+      },
+      {
+       "name": "Over",
+       "description": "Tre Jones",
+       "price": -122,
+       "point": 4.5
+      }
+     ]
+    },
+    {
+     "key": "player_double_double",
+     "last_update": "2026-12-29T16:32:48Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Josh Giddey",
+       "price": 152
+      },
+      {
+       "name": "No",
+       "description": "Josh Giddey",
+       "price": -200
+      }
+     ]
+    },
+    {
+     "key": "player_method_of_first_basket",
+     "last_update": "2026-12-29T16:30:00Z",
+     "outcomes": [
+      {
+       "name": "Dunk",
+       "description": "Onyeka Okongwu",
+       "price": 1200
+      },
+      {
+       "name": "Layup",
+       "description": "Onyeka Okongwu",
+       "price": 900
+      },
+      {
+       "name": "Three Point Field Goal",
+       "description": "Trae Young",
+       "price": 1500
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "prizepicks",
+   "title": "PrizePicks",
+   "last_update": "2026-12-29T16:31:00Z",
+   "markets": [
+    {
+     "key": "player_points",
+     "last_update": "2026-12-29T16:31:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Josh Giddey",
+       "price": -137,
+       "point": 17.5
+      },
+      {
+       "name": "Under",
+       "description": "Josh Giddey",
+       "price": -137,
+       "point": 17.5
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
