@@ -175,3 +175,4 @@ data, and lets the rest of the chain continue.
 - **`FailedLeagues TEST` workbook bug fixed:** original `checkForFailedLeagues` pointed to an unrelated workbook (`1-Vc6fkKc…`); failures now log to `FailedLeagues TEST` in the main workbook.
 - **`combinePropData` stale date removed:** removed hardcoded `"Thu 08:00pm" -> "7/31/2025"`; weekday+time strings compute the next occurrence dynamically.
 - **`updateFinalProjections` clock & column guards:** uses actual UTC time instead of hardcoded `2026-01-26T19:11:00Z` for `Game Odds Snap`, and guards missing optional column indices so Python never overwrites the last column.
+- **`combineNBAProjections` without NBA RW:** uses only STATAPI, SportsLine, and FanDuel. The NBA RW workbook is no longer read; if SportsLine and FanDuel return nothing, STATAPI is still used, and if all three are empty the previous TEST tab is kept.

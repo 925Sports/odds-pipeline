@@ -1,9 +1,7 @@
 """Step 5: Port of combineNBAProjections -> PROJECTIONS TEST.
 
 Combines STATAPI (GitHub JSON, weight 4.0), SportsLine (HTML table, weight 1.5),
-and FanDuel (GitHub JSON, weight 1.5), falling back to RW ('NBA RW' in
-1St-b_eslLL0wc7074fIayA-E-3BmsT1CUBqv4RFvpng, weight 0.5) only when both
-SportsLine and FanDuel return 0 players. Writes to 'PROJECTIONS TEST' in
+and FanDuel (GitHub JSON, weight 1.5). Writes to 'PROJECTIONS TEST' in
 NBA CHEAT SHEET AND PROPS.
 
 Deliberate fix vs Apps Script: does not clear 'PROJECTIONS TEST' if all sources
@@ -17,11 +15,8 @@ import requests
 
 from .sheets_helper import (
     MAIN_SPREADSHEET_ID,
-    RW_SPREADSHEET_ID,
-    SheetAccessError,
     SheetsStore,
     StepSkipped,
-    cell_str,
     js_fixed,
     to_float,
 )
@@ -46,7 +41,6 @@ SOURCE_WEIGHTS = {
     "STATAPI": 4.0,
     "SportsLine": 1.5,
     "FanDuel": 1.5,
-    "RW": 0.5,
 }
 
 PER_GAME_CAPS = {
@@ -170,57 +164,10 @@ def parse_fanduel_json(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return payload.get("players") or {}
 
 
-def parse_rw_rows(rw_values: list[list[Any]]) -> dict[str, dict[str, Any]]:
-    data: dict[str, dict[str, Any]] = {}
-    if len(rw_values) < 3:
-        return data
-    headers = [str(h).lower().strip() for h in rw_values[1]]
-
-    def _i(col: str) -> int:
-        return headers.index(col) if col in headers else -1
-
-    name_idx, team_idx = _i("name"), _i("team")
-    if name_idx < 0 or team_idx < 0:
-        return data
-    opp_idx, pos_idx = _i("opp"), _i("pos")
-    col_map = {
-        "min": _i("min"), "pts": _i("pts"), "reb": _i("reb"), "ast": _i("ast"),
-        "stl": _i("stl"), "blk": _i("blk"), "to": _i("to"), "fg": _i("fgm"),
-        "fga": _i("fga"), "orb": _i("oreb"), "drb": _i("dreb"),
-    }
-    for row in rw_values[2:]:
-        player = cell_str(row, name_idx).strip()
-        if not player or not is_valid_full_name(player):
-            continue
-        team_raw = cell_str(row, team_idx).strip().upper()
-        team = TEAM_ABBR_MAP.get(team_raw, team_raw)
-        if team not in TEAM_ABBR_MAP:
-            continue
-        opp_raw = cell_str(row, opp_idx).strip().upper() if opp_idx >= 0 else ""
-        opp = TEAM_ABBR_MAP.get(opp_raw, "")
-        position = cell_str(row, pos_idx).strip() if pos_idx >= 0 else ""
-        stats = {
-            k: (to_float(row[idx], 0.0) or 0.0) if (idx >= 0 and idx < len(row)) else 0.0
-            for k, idx in col_map.items()
-        }
-        stats["fpts"] = (
-            stats["pts"] + 1.2 * stats["reb"] + 1.5 * stats["ast"]
-            + 3.0 * stats["stl"] + 3.0 * stats["blk"] - stats["to"]
-        )
-        if stats["min"] <= 0:
-            continue
-        data[normalize_name(player)] = {
-            "info": {"player": player, "position": position, "team": team, "opp": opp},
-            "stats": stats,
-        }
-    return data
-
-
 def combine_sources(
     statapi: dict[str, dict[str, Any]],
     sportsline: dict[str, dict[str, Any]],
     fanduel: dict[str, dict[str, Any]],
-    rw: dict[str, dict[str, Any]] | None = None,
 ) -> list[list[Any]]:
     all_data: dict[str, dict[str, Any]] = {}
     for source_name, src in (("STATAPI", statapi), ("SportsLine", sportsline), ("FanDuel", fanduel)):
@@ -234,19 +181,6 @@ def combine_sources(
                 all_data[norm_key] = {"sources": {}, "info": info}
             all_data[norm_key]["sources"][source_name] = stats
             if source_name == "STATAPI":
-                all_data[norm_key]["info"] = info
-
-    if not sportsline and not fanduel and rw:
-        for pdata in rw.values():
-            info = pdata.get("info") or {}
-            stats = pdata.get("stats") or {}
-            norm_key = normalize_name(info.get("player", ""))
-            if not norm_key:
-                continue
-            if norm_key not in all_data:
-                all_data[norm_key] = {"sources": {}, "info": info}
-            all_data[norm_key]["sources"]["RW"] = stats
-            if not all_data[norm_key]["info"].get("team"):
                 all_data[norm_key]["info"] = info
 
     player_list = []
@@ -289,7 +223,6 @@ def run(store: SheetsStore, session=None) -> dict:
     statapi: dict[str, dict[str, Any]] = {}
     sportsline: dict[str, dict[str, Any]] = {}
     fanduel: dict[str, dict[str, Any]] = {}
-    rw: dict[str, dict[str, Any]] = {}
 
     try:
         r = sess.get(STATAPI_URL, timeout=30)
@@ -318,19 +251,12 @@ def run(store: SheetsStore, session=None) -> dict:
     except Exception as e:
         print(f"  PROJECTIONS warning: FanDuel JSON fetch failed: {e}")
 
-    if not sportsline and not fanduel:
-        try:
-            rw_rows = store.read_tab(RW_SPREADSHEET_ID, "NBA RW", label="RW projections fallback")
-            rw = parse_rw_rows(rw_rows)
-        except SheetAccessError as e:
-            print(f"  PROJECTIONS warning: RW fallback unavailable ({e})")
-
-    grid = combine_sources(statapi, sportsline, fanduel, rw=rw)
+    grid = combine_sources(statapi, sportsline, fanduel)
     if len(grid) <= 1:
         raise StepSkipped("PROJECTIONS returned 0 players from all sources; keeping previous tab")
     tab = store.write_test_tab(MAIN_SPREADSHEET_ID, LIVE_TAB, grid, label="NBA CHEAT SHEET AND PROPS")
     return {
         "tab": tab,
         "rows": len(grid) - 1,
-        "counts": {"statapi": len(statapi), "sportsline": len(sportsline), "fanduel": len(fanduel), "rw": len(rw)},
+        "counts": {"statapi": len(statapi), "sportsline": len(sportsline), "fanduel": len(fanduel)},
     }

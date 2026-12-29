@@ -236,7 +236,7 @@ def test_prizepicks_parses_payload_and_writes_without_key(monkeypatch):
 
 
 # ------------------------------------------------------------ Step 5: PROJECTIONS
-def test_projections_weighted_average_and_rw_fallback():
+def test_projections_weighted_average():
     statapi = projections.parse_stat_api_json({
         "players": {
             "1": {"name": "Nikola Jokic", "position": "C", "team": "DEN", "opponent": "LAL", "minutes": 36, "fantasy_pts": 60, "pts": 28, "reb": 12, "ast": 10}
@@ -251,14 +251,55 @@ def test_projections_weighted_average_and_rw_fallback():
     pts_idx = projections.HEADERS.index("PTS Avg")
     assert grid[1][pts_idx] == "27.45"
 
-    rw = projections.parse_rw_rows([
-        ["Title"],
-        ["Name", "Team", "Opp", "Pos", "Min", "Pts", "Reb", "Ast", "Stl", "Blk", "To"],
-        ["Jayson Tatum", "BOS", "NYK", "SF", 35, 27, 8, 5, 1, 1, 2],
-    ])
-    grid_rw = projections.combine_sources({}, {}, {}, rw=rw)
-    assert len(grid_rw) == 2
-    assert grid_rw[1][0] == "Jayson Tatum"
+def test_projections_uses_remaining_sources_without_reading_sheets(capsys):
+    class Resp:
+        status_code = 200
+        text = "<html>no projections</html>"
+
+        def __init__(self, payload=None):
+            self.payload = payload
+
+        def json(self):
+            return self.payload
+
+    class Sess:
+        def __init__(self, statapi):
+            self.statapi = statapi
+
+        def get(self, url, **kwargs):
+            if url == projections.STATAPI_URL:
+                return Resp({"players": self.statapi})
+            if url == projections.SPORTSLINE_URL:
+                return Resp()
+            if url == projections.FANDUEL_URL:
+                return Resp({"players": {}})
+            raise AssertionError(url)
+
+    class NoReadStore(FakeStore):
+        def read_tab(self, *args, **kwargs):
+            raise AssertionError("projections should not read any workbook")
+
+    store = NoReadStore()
+    statapi = {
+        "1": {"name": "Nikola Jokic", "position": "C", "team": "DEN",
+              "opponent": "LAL", "minutes": 36, "fantasy_pts": 60,
+              "pts": 28, "reb": 12, "ast": 10}
+    }
+    res = projections.run(store, session=Sess(statapi))
+    assert res == {
+        "tab": "PROJECTIONS TEST",
+        "rows": 1,
+        "counts": {"statapi": 1, "sportsline": 0, "fanduel": 0},
+    }
+    assert store.written[(sheets_helper.MAIN_SPREADSHEET_ID, "PROJECTIONS TEST")][1][0] == "Nikola Jokic"
+    assert capsys.readouterr().out == ""
+
+    # If every source is empty, keep the previous TEST data.
+    previous = dict(store.written)
+    with pytest.raises(sheets_helper.StepSkipped):
+        projections.run(store, session=Sess({}))
+    assert store.written == previous
+
 
 from chain import combo_data, final_projections  # noqa: E402
 
