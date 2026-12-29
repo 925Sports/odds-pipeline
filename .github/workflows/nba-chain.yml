@@ -26,7 +26,7 @@ permissions:
 jobs:
   chain:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +39,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run NBA processing chain (TEST tabs only)
+        id: chain
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           # PrizePicks uses its public projections endpoint; no API key required.
@@ -46,3 +47,13 @@ jobs:
           STEPS: ${{ inputs.steps || '' }}
         working-directory: nba
         run: python nba_chain.py
+      - name: Compare TEST tabs with live tabs (read-only)
+        if: ${{ !cancelled() && steps.chain.outcome != 'skipped' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          FORCE: ${{ inputs.force || false }}
+          STEPS: ${{ inputs.steps || '' }}
+        working-directory: nba
+        run: python compare_tabs.py
