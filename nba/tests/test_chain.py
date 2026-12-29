@@ -225,3 +225,67 @@ def test_projections_weighted_average_and_rw_fallback():
     grid_rw = projections.combine_sources({}, {}, {}, rw=rw)
     assert len(grid_rw) == 2
     assert grid_rw[1][0] == "Jayson Tatum"
+
+from chain import combo_data, final_projections  # noqa: E402
+
+
+# ------------------------------------------------------------ Step 6: COMBO DATA
+def test_combo_data_pairs_over_under_and_skips_yes_no():
+    props = [
+        ["Requests Used", 100, "", "", "", "", "", "", "", "", ""],
+        ["Requests Remaining", 900, "", "", "", "", "", "", "", "", ""],
+        ["", "", "", "", "", "", "", "", "", "", ""],
+        ["id", "commence_time", "bookmaker", "last_update", "home_team", "away_team", "market", "label", "description", "price", "point"],
+        ["e1", "2026-12-30T01:00:00Z", "fanduel", "2026-12-29T20:00:00Z", "Denver Nuggets", "Los Angeles Lakers", "player_points", "Over", "Nikola Jokic", -115, 27.5],
+        ["e1", "2026-12-30T01:00:00Z", "fanduel", "2026-12-29T20:00:00Z", "Denver Nuggets", "Los Angeles Lakers", "player_points", "Under", "Nikola Jokic", -105, 27.5],
+        ["e1", "2026-12-30T01:00:00Z", "fanduel", "2026-12-29T20:00:00Z", "Denver Nuggets", "Los Angeles Lakers", "player_double_double", "Yes", "Nikola Jokic", -400, ""],
+    ]
+    proj = [["Player", "Position", "Team"], ["Nikola Jokic", "C", "DEN"]]
+    final_proj = [["Player", "Player Image", "Game Start Time", "Fav", "Spread", "O/U"], ["Nikola Jokic", "https://img/j.png", "8:00PM", "Yes", -5.5, 232.5]]
+    ud = [["Player Name", "Game Short Title", "Scheduled At", "Match Progress", "Venue Name", "Venue Type", "Broadcasts"], ["Nikola Jokic", "LAL @ DEN", "2026-12-29T20:00:00Z", "Tue 8:00pm", "Ball Arena", "indoor", "TNT"]]
+    logos = [["Id", "Platform", "Alt", "URL"], [1, "FanDuel", "", "https://logo/fd.png (png)"]]
+
+    grid = combo_data.transform(props, proj, final_proj, ud, logos)
+    assert grid[0] == combo_data.HEADERS
+    assert len(grid) == 2
+    row = grid[1]
+    assert len(row) == 46
+    assert row[5] == "player_points"
+    assert row[6] == "Nikola Jokic"
+    assert row[8] == -115 and row[9] == -105
+    assert row[22] == "Over"       # Bet Tag
+    assert row[29] == "Standard"   # Prop Type
+    assert row[43] == "12/29/2026" # Date
+    assert row[45] == "https://logo/fd.png"
+
+
+# ------------------------------------------------------------ Step 7: FINAL PROJECTIONS
+def test_final_projections_dedupes_merges_and_scores_fantasy():
+    proj = [
+        ["Player", "Position", "Team", "Opp", "PTS Avg", "REB Avg", "AST Avg", "STL Avg", "BLK Avg", "TO Avg"],
+        ["Nikola Jokic", "C", "DEN", "", 28, 12, 10, 1, 1, 3],
+        ["Nikola Jokic", "C", "DEN", "", 28, 12, 10, 1, 1, 3],
+    ]
+    dt = [
+        ["Player Name", "Slate Type", "Salary", "Player Image", "Game", "Game Start Time", "Team", "Position"],
+        ["Nikola Jokic", "Showdown", 16000, "https://img/j.png", "LAL @ DEN", "8:00PM", "DEN", "C"],
+        ["Nikola Jokic", "Classic", 11500, "https://img/j.png", "LAL @ DEN", "8:00PM", "DEN", "C"],
+        ["Jamal Murray", "Classic", 8200, "https://img/m.png", "LAL @ DEN", "8:00PM", "DEN", "PG"],
+    ]
+    odds = [
+        ["id", "commence_time", "team", "opp", "x", "ou", "", "", "", "", "", "", "", "spread"],
+        ["g1", "2026-12-30T02:00:00Z", "Denver Nuggets", "Los Angeles Lakers", "", 232.5, "", "", "", "", "", "", "", -5.5],
+    ]
+    grid = final_projections.transform(
+        proj, [], [], odds, [], dt, now_utc=datetime(2026, 12, 29, 20, 0, tzinfo=timezone.utc)
+    )
+    h = grid[0]
+    assert len(grid) == 3  # Jokic (deduped) + Murray (added from DRAFTTABLE)
+    jokic = grid[1]
+    assert jokic[h.index("Player Salary")] == 11500  # Classic prioritized over Showdown
+    assert jokic[h.index("Opp")] == "LAL"
+    assert jokic[h.index("Fav")] == "Yes"
+    # Triple-double bonus (+1.5 DD + 3.0 TD = +4.5): 28 + 15 + 15 + 2 + 2 - 1.5 + 4.5 = 65.0
+    assert pytest.approx(jokic[h.index("DraftKings")], rel=1e-6) == 65.0
+    # FD/PP/UD: 28 + 14.4 + 15 + 3 + 3 - 3 = 60.4
+    assert pytest.approx(jokic[h.index("PrizePicks")], rel=1e-6) == 60.4
