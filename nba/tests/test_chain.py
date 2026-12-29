@@ -341,3 +341,82 @@ def test_lineups_joins_injuries_and_min_avg():
     grid = lineups.transform(starting, injuries, projections)
     assert grid[0][-5:] == ["EST. Return Date", "Status", "Comment", "Team", "MIN Avg"]
     assert grid[1][-5:] == ["Dec 29", "Questionable", "Knee", "LA Clippers", 34.5]
+
+from chain import dfs_cheat_sheet, pp_combo  # noqa: E402
+
+
+# ------------------------------------------------------------ Step 10: NBA DFS CHEAT SHEET
+def test_dfs_cheat_sheet_combines_and_enriches():
+    cheat = [
+        ["Player Name", "Position", "Team", "Salary"],
+        ["Nikola Jokic", "C", "DEN", 11500],
+    ]
+    final_proj = [
+        ["Player", "Position", "Team", "Opp", "PrizePicks", "MIN Avg"],
+        ["Nikola Jokic", "C", "DEN", "LAL", 60.4, 36.0],
+    ]
+    base = dfs_cheat_sheet.combine_sheets_safely(cheat, final_proj)
+    assert base[0] == ["Player Name", "Position", "Team", "Salary", "Player", "Opp", "PrizePicks", "MIN Avg"]
+
+    injuries = [["Name", "EST. Return Date", "Status", "Comment"], ["Nikola Jokic", "", "Probable", "Rest"]]
+    lineups = [["Player"], ["Nikola Jokic"]]
+    ud = [["Player Name", "Stat Description", "Stat Value"], ["Nikola Jokic", "Fantasy Points", 58.5]]
+    averages = [["Player", "MP", "Pos", "Fantasy Score"], ["Nikola Jokic", 36.0, "C", 59.0]]
+    opp = [["Pos", "Team", "FANTASY SCORE"], ["C", "LAL", 2.0]]
+    dvp = [["Pos", "Key", "FTPS", "FTPS DVP RANK"], ["C", "LALC", 64.0, 25]]
+    fantasy = [["Player", "Score"], ["Nikola Jokic", 61.0]]
+
+    enriched = dfs_cheat_sheet.enrich_with_pp_fantasy(base, injuries, lineups, final_proj, ud, averages, opp, dvp, fantasy)
+    assert enriched[0][-15:] == dfs_cheat_sheet.COLUMNS_TO_ADD
+    row = enriched[1]
+    assert row[-15:][3] == "Yes"       # Starter
+    assert row[-15:][7] == pytest.approx(48.0)  # (64/48)*36
+    assert row[-15:][10] == pytest.approx(59.0) # Average Projected
+    assert row[-15:][11] == pytest.approx(61.0) # DVP Adjusted (59 + 2)
+    assert row[-15:][13] == 58.5       # Underdog Line
+    assert row[-15:][14] == 61.0       # NBA Fantasy Score
+
+
+# ------------------------------------------------------------ Step 11: PP+CD
+def test_pp_combo_merges_calculates_edge_and_callout():
+    pp = [
+        ["Source", "Sport", "Player ID", "Player Name", "Position", "Team", "Stat Type", "Line Score", "Start Time (CST)", "Odds Type"],
+        ["PrizePicks", "NBA", "1", "Nikola Jokic", "C", "DEN", "Points", 26.5, "8:00 PM", "standard"],
+        ["PrizePicks", "NBA", "1", "Nikola Jokic", "C", "DEN", "Points", 29.5, "8:00 PM", "demon"],
+    ]
+    combo = [
+        [
+            "description", "market", "home_team", "away_team",
+            "Average Line", "Average No-Vig Over %", "Average No-Vig Under %", "Percent Difference",
+            "Max No-Vig %", "Bet Tag", "Player Image", "Game Start Time", "Fav", "Spread", "O/U",
+            "Game Short Title", "Scheduled At", "Match Progress", "Venue Name", "Venue Type",
+            "Broadcasts", "Max No-Vig % Price", "True Price", "Date", "True Point Average Line",
+        ],
+        [
+            "Nikola Jokic", "player_points", "Denver Nuggets", "Los Angeles Lakers",
+            28.5, 53.0, 47.0, 1.0,
+            53.0, "Over", "https://img/j.png", "8:00PM", "Yes", -5.5, 232.5,
+            "LAL @ DEN", "2026-12-29", "Tue 8:00pm", "Ball Arena", "indoor",
+            "TNT", -113, -113, "12/29/2026", 29.0,
+        ],
+    ]
+    injuries = [["Name", "EST. Return Date", "Status", "Comment"]]
+    lineups = [["Player"], ["Nikola Jokic"]]
+    fp = [["Player", "Opp", "PrizePicks", "MIN Avg"], ["Nikola Jokic", "LAL", 60.0, 36.0]]
+    dvp = [["Pos", "Key", "PTS", "PTS DVP RANK"], ["C", "LALC", 38.0, 20]]
+    averages = [["Player", "MP", "Pos", "PTS"], ["Nikola Jokic", 36.0, "C", 29.0]]
+    dvp2 = [["Pos", "PTS"], ["C", 20.0]]
+    opp = [["Pos", "Team", "POINTS"], ["C", "LAL", 1.5]]
+    ud = [["Player Name", "Stat Description", "Stat Value"], ["Nikola Jokic", "Points", 27.5]]
+    fantasy = [["Player", "Score"], ["Nikola Jokic", 61.0]]
+
+    grid = pp_combo.transform(pp, combo, injuries, lineups, fp, dvp, averages, dvp2, opp, ud, fantasy)
+    h = grid[0]
+    assert len(grid) == 3
+    std_row = grid[1]
+    assert std_row[h.index("Bet Tag")] == "Over"
+    assert std_row[h.index("Edge %")] > 54.0
+    assert std_row[h.index("Callout Bet Tag")] == "Ideal Bet"
+    demon_row = grid[2]
+    assert demon_row[h.index("Bet Tag")] == "Over"
+    assert demon_row[h.index("Edge % Under")] == ""
