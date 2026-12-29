@@ -133,3 +133,95 @@ def test_combine_props_merges_skips_goblins_and_averages():
     assert row[5] == "27.0"  # average
     assert row[8] == "12/29/2026"
     assert row[24] == "https://ud/jokic.png"
+
+from chain import prizepicks, projections, ud_filter  # noqa: E402
+
+
+# ------------------------------------------------------------ Step 3: UD FILTER
+def test_ud_filter_keeps_nba_and_computes_match_date():
+    now_ct = datetime(2026, 12, 29, 14, 0, tzinfo=CT)  # Tue Dec 29, 2026
+    src = [
+        ["Player Name", "Sport ID", "Match Progress", "Stat Value"],
+        ["Nikola Jokic", "NBA", "Tue 7:30pm", 27.5],
+        ["Josh Allen", "NFL", "Sun 1:00pm", 250.5],
+        ["Jayson Tatum", "nba", "2026-12-30", 28.5],
+    ]
+    grid = ud_filter.transform(src, now_ct=now_ct)
+    assert grid[0] == ["Player Name", "Sport ID", "Match Progress", "Stat Value", "Match Date"]
+    assert len(grid) == 3
+    assert grid[1][0] == "Nikola Jokic" and grid[1][4] == "12/29/2026"
+    assert grid[2][0] == "Jayson Tatum" and grid[2][4] == "12/30/2026"
+
+
+def test_ud_filter_skips_cleanly_when_source_denied():
+    store = FakeStore(denied=[sheets_helper.UD_SOURCE_SPREADSHEET_ID])
+    with pytest.raises(sheets_helper.SheetAccessError):
+        ud_filter.run(store)
+
+
+# ------------------------------------------------------------ Step 4: PrizePicks
+def test_prizepicks_parses_payload_and_skips_without_key():
+    payload = {
+        "data": [{
+            "id": "proj-1",
+            "attributes": {
+                "stat_type": "Points",
+                "line_score": 27.5,
+                "adjusted_odds": -115,
+                "status": "pre_game",
+                "odds_type": "standard",
+                "start_time": "2026-12-30T01:00:00Z",
+            },
+            "relationships": {
+                "new_player": {"data": {"id": "p1"}},
+                "league": {"data": {"id": "7"}},
+                "game": {"data": {"id": "g1"}},
+            },
+        }],
+        "included": [
+            {"type": "new_player", "id": "p1", "attributes": {"name": "Nikola Jokic", "position": "C", "image_url": "https://img/j.png"}, "relationships": {"team_data": {"data": {"id": "t1"}}}},
+            {"type": "team", "id": "t1", "attributes": {"team_name": "Nuggets", "abbreviation": "DEN"}},
+            {"type": "league", "id": "7", "attributes": {"name": "NBA"}},
+            {"type": "game", "id": "g1", "attributes": {"start_time": "2026-12-30T01:00:00Z"}},
+        ],
+    }
+    grid = prizepicks.parse_prizepicks_payload(payload)
+    assert grid[0] == prizepicks.HEADERS
+    assert len(grid) == 2
+    row = grid[1]
+    assert row[3] == "Nikola Jokic"
+    assert row[5] == "DEN"
+    assert row[7] == 27.5
+    assert pytest.approx(row[9], rel=1e-4) == 115 / 215
+    assert row[10] == "2026-12-29"
+    assert row[11] == "7:00 PM"
+
+    store = FakeStore()
+    with pytest.raises(sheets_helper.StepSkipped, match="PRIZEPICKS_API_KEY"):
+        prizepicks.run(store, api_key="")
+
+
+# ------------------------------------------------------------ Step 5: PROJECTIONS
+def test_projections_weighted_average_and_rw_fallback():
+    statapi = projections.parse_stat_api_json({
+        "players": {
+            "1": {"name": "Nikola Jokic", "position": "C", "team": "DEN", "opponent": "LAL", "minutes": 36, "fantasy_pts": 60, "pts": 28, "reb": 12, "ast": 10}
+        }
+    })
+    fanduel = {
+        "jokic": {"info": {"player": "Nikola Jokic", "position": "C", "team": "DEN", "opp": "LAL"}, "stats": {"min": 34, "fpts": 56, "pts": 26, "reb": 11, "ast": 9}}
+    }
+    grid = projections.combine_sources(statapi, {}, fanduel)
+    assert grid[0] == projections.HEADERS
+    assert len(grid) == 2
+    pts_idx = projections.HEADERS.index("PTS Avg")
+    assert grid[1][pts_idx] == "27.45"
+
+    rw = projections.parse_rw_rows([
+        ["Title"],
+        ["Name", "Team", "Opp", "Pos", "Min", "Pts", "Reb", "Ast", "Stl", "Blk", "To"],
+        ["Jayson Tatum", "BOS", "NYK", "SF", 35, 27, 8, 5, 1, 1, 2],
+    ])
+    grid_rw = projections.combine_sources({}, {}, {}, rw=rw)
+    assert len(grid_rw) == 2
+    assert grid_rw[1][0] == "Jayson Tatum"
