@@ -289,3 +289,55 @@ def test_final_projections_dedupes_merges_and_scores_fantasy():
     assert pytest.approx(jokic[h.index("DraftKings")], rel=1e-6) == 65.0
     # FD/PP/UD: 28 + 14.4 + 15 + 3 + 3 - 3 = 60.4
     assert pytest.approx(jokic[h.index("PrizePicks")], rel=1e-6) == 60.4
+
+from chain import cheat_sheet, lineups  # noqa: E402
+
+
+# ------------------------------------------------------------ Step 8: CHEAT SHEET
+def test_cheat_sheet_infers_combo_scores_out_zero_and_sorts():
+    combined = [
+        ["Player Name", "Stat Type", "Combined Date", "PrizePicks Start Time", "Match Title (Underdog)"],
+        ["Nikola Jokic", "Points", "12/29", "8:00 PM", "LAL @ DEN"],
+    ]
+    combo = [
+        ["description", "market", "True Point Average Line", "Date", "Scheduled At", "Game Short Title"],
+        ["Nikola Jokic", "player_points", 28.0, "12/29", "8:00 PM", "LAL @ DEN"],
+        ["Nikola Jokic", "player_points_rebounds", 40.0, "12/29", "8:00 PM", "LAL @ DEN"],  # infers Rebounds=12
+    ]
+    dt = [
+        ["Player Name", "Position", "Team", "Salary", "Draftable ID", "Player Image", "Slate Type", "Slate Header", "Date", "Game Start Time", "Status"],
+        ["Nikola Jokic", "C", "DEN", 11500, 1001, "https://img/j.png", "Classic", "Main", "12/29", "8:00PM", ""],
+        ["Injured Guy", "PG", "DEN", 7000, 1002, "https://img/i.png", "Classic", "Main", "12/29", "8:00PM", "OUT"],
+    ]
+    fp = [
+        ["Player", "Position", "Team", "DraftKings"],
+        ["Nikola Jokic", "C", "DEN", 60.0],
+        ["Injured Guy", "PG", "DEN", 35.0],
+    ]
+    grid = cheat_sheet.transform(combined, combo, dt, fp)
+    assert grid[0] == cheat_sheet.HEADERS
+    assert len(grid) == 3
+    # Sorted descending by Combined FP: Jokic first, OUT player has 0.00 Projected FP
+    assert grid[1][0] == "Nikola Jokic"
+    assert float(grid[1][8]) > 43.0  # 28 + 12*1.25 + DD bonus > 43
+    assert grid[2][0] == "Injured Guy"
+    assert grid[2][8] == "0.00"
+
+
+# ------------------------------------------------------------ Step 9: STARTING LINEUPS PROJECTION
+def test_lineups_joins_injuries_and_min_avg():
+    starting = [
+        ["Team", "Pos", "Inj", "Player", "Salary"],
+        ["LA Clippers", "SF", "", "Kawhi Leonard", 9000],
+    ]
+    injuries = [
+        ["Name", "Pos", "EST. Return Date", "Status", "Comment", "Team"],
+        ["Kawhi Leonard", "SF", "Dec 29", "Questionable", "Knee", "LA Clippers"],
+    ]
+    projections = [
+        ["Player", "Position", "Team", "Opp", "C4", "C5", "C6", "C7", "C8", "C9", "MIN Avg"],
+        ["Kawhi Leonard", "SF", "LAC", "DEN", "", "", "", "", "", "", 34.5],
+    ]
+    grid = lineups.transform(starting, injuries, projections)
+    assert grid[0][-5:] == ["EST. Return Date", "Status", "Comment", "Team", "MIN Avg"]
+    assert grid[1][-5:] == ["Dec 29", "Questionable", "Knee", "LA Clippers", 34.5]
