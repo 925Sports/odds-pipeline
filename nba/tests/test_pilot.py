@@ -246,7 +246,8 @@ class FakeSession:
 
     def get(self, url, params=None, timeout=None, headers=None):
         self.calls.append((url, dict(params)))
-        return FakeResp([], headers={"X-Requests-Used": "10", "X-Requests-Remaining": "90", "X-Requests-Last": "0"})
+        body = {"id": "abc", "bookmakers": []} if "/events/" in url else []
+        return FakeResp(body, headers={"X-Requests-Used": "10", "X-Requests-Remaining": "90", "X-Requests-Last": "0"})
 
 
 def test_client_uses_free_events_and_bookmaker_list(capsys):
@@ -256,10 +257,11 @@ def test_client_uses_free_events_and_bookmaker_list(capsys):
     api.events()
     api.event_props("abc")
     api.game_odds()
-    (u1, p1), (u2, p2), (u3, p3) = s.calls
+    (u1, p1), (u2, p2), (u2b, p2b), (u3, p3) = s.calls
     assert u1.endswith("/v4/sports/basketball_nba/events") and "markets" not in p1
-    assert u2.endswith("/events/abc/odds")
-    assert p2["bookmakers"].split(",") == config.PROPS_BOOKMAKERS and "regions" not in p2
+    assert u2.endswith("/events/abc/odds") and u2b.endswith("/events/abc/odds")
+    assert p2["bookmakers"].split(",") + p2b["bookmakers"].split(",") == config.PROPS_BOOKMAKERS
+    assert len(p2["bookmakers"].split(",")) == 40 and "regions" not in p2
     assert len(p2["markets"].split(",")) == 23
     assert p2["oddsFormat"] == "american" and p2["dateFormat"] == "iso"
     assert u3.endswith("/v4/sports/basketball_nba/odds")
