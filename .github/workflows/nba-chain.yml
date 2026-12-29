@@ -15,9 +15,13 @@ on:
         description: "Optional comma-separated step names (blank = all 11)"
         type: string
         default: ""
+      cutover:
+        description: "Write the existing live tabs in place (leave false for TEST tabs)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: nba-chain
+  group: nba-sheets
   cancel-in-progress: false
 
 permissions:
@@ -45,6 +49,8 @@ jobs:
           # PrizePicks uses its public projections endpoint; no API key required.
           FORCE: ${{ inputs.force || false }}
           STEPS: ${{ inputs.steps || '' }}
+          # Off unless the repo variable or the manual input is true.
+          CHAIN_WRITE_LIVE: ${{ inputs.cutover || vars.CHAIN_WRITE_LIVE || 'false' }}
         working-directory: nba
         run: python nba_chain.py
       - name: Compare TEST tabs with live tabs (read-only)

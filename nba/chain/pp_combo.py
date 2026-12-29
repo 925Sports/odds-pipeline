@@ -11,6 +11,8 @@ External workbooks required:
 """
 import math
 import re
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 import unicodedata
 from typing import Any
 
@@ -607,6 +609,85 @@ def transform(
     return out
 
 
+
+CT = ZoneInfo("America/Chicago")
+ET = ZoneInfo("America/New_York")
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text or not re.search(r"(Z|[+-]\d{2}:\d{2})$", text):
+        return None
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return dt.astimezone(timezone.utc)
+
+
+def _iso_z(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse_eastern_wall(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    text = re.sub(r"\s+", " ", value.strip())
+    for fmt in ("%m/%d/%Y %H:%M:%S", "%m/%d/%Y %H:%M", "%m/%d/%Y %I:%M:%S %p", "%m/%d/%Y %I:%M %p"):
+        try:
+            naive = datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+        return naive.replace(tzinfo=ET).astimezone(timezone.utc)
+    return None
+
+
+def correct_pp_times(grid: list[list[Any]]) -> list[list[Any]]:
+    """Correct PP+CD Start Time (CST) and write Game Start Time as ISO UTC.
+
+    Live PrizePicks 'Start Time (CST)' is six hours early because the old script
+    subtracted the CST offset and then formatted in GMT-6. Live PP+CD also shows
+    an extra 36 minutes 36 seconds. The correct tip is taken from Scheduled At
+    (ISO UTC), or from Game Start Time when that is an Eastern wall-clock value.
+
+    Game Start Time is written as ISO UTC with Z, matching Scheduled At.
+    """
+    if not grid:
+        return grid
+    headers = [str(h) for h in grid[0]]
+
+    def idx(name: str) -> int:
+        return headers.index(name) if name in headers else -1
+
+    start_i = idx("Start Time (CST)")
+    gst_i = idx("Game Start Time")
+    sched_i = idx("Scheduled At")
+    out = [list(grid[0])]
+    for row in grid[1:]:
+        r = list(row)
+        sched = _parse_iso(r[sched_i]) if 0 <= sched_i < len(r) else None
+        gst_raw = r[gst_i] if 0 <= gst_i < len(r) else ""
+        gst = _parse_iso(gst_raw) or _parse_eastern_wall(gst_raw)
+        tip = sched or gst
+        if tip is not None and start_i >= 0:
+            while len(r) <= start_i:
+                r.append("")
+            local = tip.astimezone(CT)
+            hour = local.hour % 12 or 12
+            ampm = "AM" if local.hour < 12 else "PM"
+            r[start_i] = f"{hour}:{local.minute:02d} {ampm}"
+        if tip is not None and gst_i >= 0:
+            while len(r) <= gst_i:
+                r.append("")
+            r[gst_i] = _iso_z(tip)
+        out.append(r)
+    return out
+
+
 def run(store: SheetsStore) -> dict:
     pp = store.read_tab_by_gid(MAIN_SPREADSHEET_ID, GID_PRIZEPICKS, fallback_title="Prizepicks", label="NBA CHEAT SHEET AND PROPS")
     combo = store.read_tab_by_gid(MAIN_SPREADSHEET_ID, GID_COMBO_DATA, fallback_title="COMBO DATA", label="NBA CHEAT SHEET AND PROPS")
@@ -631,7 +712,7 @@ def run(store: SheetsStore) -> dict:
     except SheetAccessError as e:
         print(f"  PP+CD warning: fantasy score sheet inaccessible ({e}); continuing without fantasy scores")
 
-    grid = transform(pp, combo, injuries, lineups, final_proj, dvp, averages, dvp2, opp, ud, fantasy)
+    grid = correct_pp_times(transform(pp, combo, injuries, lineups, final_proj, dvp, averages, dvp2, opp, ud, fantasy))
     if len(grid) < 2:
         raise StepSkipped("PP+CD produced 0 rows; keeping previous tab")
     tab = store.write_test_tab(PP_SPREADSHEET_ID, LIVE_TAB, grid, label="PRIZEPICKS NBA CHEAT SHEET WITH PROPS")

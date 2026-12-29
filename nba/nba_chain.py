@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Run the ported NBA Google Apps Script processing chain (TEST tabs only).
+"""Run the ported NBA Google Apps Script processing chain.
 
-Every step writes ONLY to a '<TAB> TEST' tab so live tabs and downstream
-consumers (betting dashboard, nba-dfs-data / NBA Tools) are never touched.
+By default every step writes ONLY to a '<TAB> TEST' tab. Set CHAIN_WRITE_LIVE=true
+to write the existing live tabs in place. That switch is off unless enabled.
 Zero Odds API credits are used by this chain.
 """
 import os
@@ -29,7 +29,6 @@ from chain.sheets_helper import SheetsStore, StepSkipped
 
 CT = ZoneInfo("America/Chicago")
 
-# Ordered in dependency order
 STEPS = [
     ("drafttable", drafttable.run),
     ("combine_props", combine_props.run),
@@ -43,6 +42,21 @@ STEPS = [
     ("dfs_cheat_sheet", dfs_cheat_sheet.run),
     ("pp_combo", pp_combo.run),
 ]
+
+# Upstream steps whose output this step reads.
+DEPENDS = {
+    "drafttable": (),
+    "ud_filter": (),
+    "prizepicks": (),
+    "projections": (),
+    "combine_props": ("prizepicks", "ud_filter"),
+    "combo_data": ("projections", "ud_filter"),
+    "final_projections": ("projections", "combo_data", "drafttable"),
+    "cheat_sheet": ("combine_props", "combo_data", "drafttable", "final_projections"),
+    "lineups": ("final_projections",),
+    "dfs_cheat_sheet": ("cheat_sheet", "final_projections", "lineups", "ud_filter"),
+    "pp_combo": ("prizepicks", "combo_data", "lineups", "final_projections", "ud_filter"),
+}
 
 
 def in_quiet_hours(now_utc: datetime) -> bool:
@@ -64,10 +78,19 @@ def run_chain(
 
     selected = set(only_steps) if only_steps else None
     ok, skipped, failed = [], [], []
-    print(f"NBA chain tick at {ts} | TEST tabs only{' | FORCED' if force else ''}")
+    bad: dict[str, str] = {}
+    mode = "LIVE tabs in place" if getattr(store, "write_live", False) else "TEST tabs only"
+    print(f"NBA chain tick at {ts} | {mode}{' | FORCED' if force else ''}")
 
     for name, fn in STEPS:
         if selected is not None and name not in selected:
+            continue
+        blockers = [d for d in DEPENDS.get(name, ()) if d in bad]
+        if blockers:
+            reason = "upstream step failed or was skipped: " + ", ".join(blockers)
+            print(f"  SKIP  {name:18s}: {reason}")
+            skipped.append((name, reason))
+            bad[name] = reason
             continue
         try:
             res = fn(store)
@@ -78,20 +101,32 @@ def run_chain(
         except StepSkipped as e:
             print(f"  SKIP  {name:18s}: {e}")
             skipped.append((name, str(e)))
+            bad[name] = str(e)
         except Exception as e:
             print(f"  FAIL  {name:18s}: {e}")
             failed.append((name, str(e)))
+            bad[name] = str(e)
 
     print(f"Summary: {len(ok)} ok, {len(skipped)} skipped, {len(failed)} failed")
+    if skipped:
+        print("Skipped steps: " + ", ".join(name for name, _ in skipped))
+    if failed:
+        print("Failed steps: " + ", ".join(name for name, _ in failed))
+    ids = getattr(store, "tab_ids", [])
+    if ids:
+        print("Tab gids:")
+        for _sid, title, gid in ids:
+            print(f"  {title}: {gid}")
     return {"ok": ok, "skipped": skipped, "failed": failed, "quiet": False}
 
 
 def main():
     force = config.env_flag("FORCE", False)
+    write_live = config.env_flag("CHAIN_WRITE_LIVE", False)
     raw_steps = os.environ.get("STEPS", "").strip()
     only_steps = [s.strip() for s in raw_steps.split(",") if s.strip()] if raw_steps else None
     gc = sheets_io.open_client()
-    store = SheetsStore(gc)
+    store = SheetsStore(gc, write_live=write_live)
     summary = run_chain(store, force=force, only_steps=only_steps)
     sys.exit(1 if summary["failed"] else 0)
 

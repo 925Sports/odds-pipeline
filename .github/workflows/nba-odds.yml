@@ -17,7 +17,7 @@ on:
         default: false
 
 concurrency:
-  group: nba-odds
+  group: nba-sheets
   cancel-in-progress: false
 
 permissions:

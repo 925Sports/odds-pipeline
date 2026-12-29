@@ -445,7 +445,7 @@ def _retry(fn, sleep=time.sleep):
         try:
             return fn()
         except Exception as e:
-            if _status(e) in (429, 500, 502, 503, 504) and attempt < 2:
+            if _status(e) in (409, 429, 500, 502, 503, 504) and attempt < 2:
                 sleep(5 * (attempt + 1))
                 continue
             raise

@@ -181,3 +181,21 @@ data, and lets the rest of the chain continue.
 - **Formatting:** each TEST tab copies cell and number formatting from its corresponding live tab (read-only), and date/time columns are stored as Google Sheets dates and times. Default formats are used if the live tab has none. The live `PP+CD` `True Price` column displays some odds as 1899 dates; the TEST tab keeps that column numeric.
 - **Inputs during parallel testing:** downstream steps read the existing live input tabs, not the other TEST tabs. At cutover, switch these steps over together so each one reads the newly written output.
 - **Read-only comparison report:** after the chain, `nba/compare_tabs.py` reads each TEST tab and its corresponding live tab and reports layout, row counts, key matches, and value differences in the job log and the GitHub Actions run summary. Differences do not fail the job. If the `steps` input limits the run, only those steps are compared.
+
+
+## Reliability and later cutover
+
+Sheets reads and writes retry HTTP 409, 429, and 5xx with exponential backoff and jitter. Each spreadsheet is opened once, its tab list is cached, and tab values are loaded with one batch read and reused. Formatting is still copied onto TEST tabs, but the live-tab format lookup is retried.
+
+If a step fails or is skipped, later steps that depend on its output are skipped and listed in the summary. `nba-chain` and `nba-odds` share the concurrency group `nba-sheets`, so they do not edit the same workbook at the same time.
+
+Cutover is off by default. Set the repository variable `CHAIN_WRITE_LIVE=true`, or check the manual **cutover** input, to write each step into its existing live tab in place. The tab is not deleted or recreated, so its gid and publish settings stay the same. The full range is overwritten in one call, and only leftover rows below it are cleared afterward. While cutover is on, a downstream step reads an upstream output from the same run in memory instead of the previous live tab. Do not enable this until the TEST comparison is accepted.
+
+The workflow log prints the gid of every tab written, including `NBA DFS CHEAT SHEET TEST`.
+
+## Dashboard and NBA Tools column rules
+
+- `COMBO DATA`: `commence_time`, `last_update`, and `Scheduled At` stay ISO 8601 with `Z` or an offset. Only `Date` is the Central Time calendar date. The header stays row 1 and starts with `commence_time,bookmaker,last_update`. No `label` column is added.
+- `PP+CD`: `Start Time (CST)` is corrected to the real Central tip time. The live value is six hours early, and live PP+CD also shows an extra 36 minutes 36 seconds. `Game Start Time` is written as ISO UTC with `Z`, the same form as `Scheduled At`, instead of the old Eastern wall-clock text such as `12/29/2026 19:00:00`. PrizePicks Optimizer also reads this column.
+- `UD FILTER`: header stays row 1, and `Scheduled At` stays ISO with `Z`.
+- `NBA DFS CHEAT SHEET`: 78 columns, including the duplicate `Opp`, `PrizePicks`, and `MIN Avg` headers. `Draftable ID` is plain integer text. The `Date` column stays the JavaScript date string.
