@@ -53,7 +53,7 @@ def to_float(val: Any, default: float | None = None) -> float | None:
         f = float(s)
         return default if math.isnan(f) or math.isinf(f) else f
     except ValueError:
-        m = re.match(r"^[+-]?(?:d+.?d*|.d+)(?:[eE][+-]?d+)?", s)
+        m = re.match(r"^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?", s)
         if m:
             try:
                 f = float(m.group(0))

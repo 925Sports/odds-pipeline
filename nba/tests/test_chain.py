@@ -575,3 +575,35 @@ def test_prizepicks_retries_transient_error_and_supports_optional_key():
     keyed = PPSession([PPResponse(200, payload)])
     prizepicks.fetch_prizepicks("test-only-key", session=keyed)
     assert keyed.calls[0][1]["Authorization"] == "Bearer test-only-key"
+
+# ------------------------------------------------------------ regression fixes
+@pytest.mark.parametrize("value,expected", [
+    ("2026-12-30T01:00:00Z", "12/29/2026"),
+    ("2026-12-29T23:30:00Z", "12/29/2026"),
+    ("2026-07-02T03:00:00Z", "7/1/2026"),
+    ("2026-12-29", "12/29/2026"),
+    ("12/29/2026", "12/29/2026"),
+    (46385, "12/29/2026"),
+])
+def test_combo_data_date_uses_central_time(value, expected):
+    assert combo_data._format_scheduled_date(value) == expected
+
+
+def test_prizepicks_false_adjusted_odds_becomes_na():
+    from chain import prizepicks
+    payload = {"data": [
+        {"id": "1", "attributes": {"line_score": "10.5", "adjusted_odds": False}},
+        {"id": "2", "attributes": {"line_score": "11.5", "adjusted_odds": True}},
+        {"id": "3", "attributes": {"line_score": "12.5", "adjusted_odds": -110}},
+    ], "included": []}
+    rows = prizepicks.parse_prizepicks_payload(payload)
+    idx = prizepicks.HEADERS.index("Adjusted Odds")
+    assert [r[idx] for r in rows[1:]] == ["N/A", True, -110]
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("50%", 50.0), ("12.5 points", 12.5), ("-3", -3.0),
+    (".25x", 0.25), ("abc", None), ("d5", None),
+])
+def test_to_float_parses_numeric_prefix(value, expected):
+    assert sheets_helper.to_float(value) == expected

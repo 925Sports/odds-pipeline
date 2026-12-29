@@ -176,3 +176,5 @@ data, and lets the rest of the chain continue.
 - **`combinePropData` stale date removed:** removed hardcoded `"Thu 08:00pm" -> "7/31/2025"`; weekday+time strings compute the next occurrence dynamically.
 - **`updateFinalProjections` clock & column guards:** uses actual UTC time instead of hardcoded `2026-01-26T19:11:00Z` for `Game Odds Snap`, and guards missing optional column indices so Python never overwrites the last column.
 - **`combineNBAProjections` without NBA RW:** uses only STATAPI, SportsLine, and FanDuel. The NBA RW workbook is no longer read; if SportsLine and FanDuel return nothing, STATAPI is still used, and if all three are empty the previous TEST tab is kept.
+- **`updateComboData` dates:** `Date` uses Central Time for timestamps with a timezone, matching the original Apps Script, instead of the UTC date.
+- **`fetchPrizePicksnfl` times:** `Start Time (CST)` is the actual Central Standard Time. The original subtracted six hours and then formatted in GMT-6, showing times six hours early.

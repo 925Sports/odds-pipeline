@@ -11,6 +11,7 @@ import math
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from .sheets_helper import (
     MAIN_SPREADSHEET_ID,
@@ -159,6 +160,8 @@ def _format_scheduled_date(val: Any) -> str:
     if val is None or val == "":
         return ""
     if isinstance(val, datetime):
+        if val.tzinfo is not None:
+            val = val.astimezone(ZoneInfo("America/Chicago"))
         return f"{val.month}/{val.day}/{val.year}"
     if isinstance(val, (int, float)) and 30000 < val < 100000:
         dt = datetime(1899, 12, 30, tzinfo=timezone.utc) + timedelta(days=float(val))
@@ -168,6 +171,8 @@ def _format_scheduled_date(val: Any) -> str:
         return ""
     try:
         dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(ZoneInfo("America/Chicago"))
         return f"{dt.month}/{dt.day}/{dt.year}"
     except ValueError:
         pass
