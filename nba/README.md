@@ -138,3 +138,31 @@ python estimate_credits.py
 ```
 
 The tests use sample API responses and never call The Odds API.
+
+---
+
+## NBA processing chain (`nba_chain.py`, TEST tabs only)
+
+Workflow: `.github/workflows/nba-chain.yml` (runs every 15 minutes, skips 2–6 AM CT quiet hours, zero Odds API credits).
+
+Every step writes **only** to `<TAB> TEST` so live tabs and downstream consumers are untouched until cutover:
+
+| Order | Step name | Ported Apps Script | TEST tab written | Workbook |
+|---|---|---|---|---|
+| 1 | `drafttable` | `fetchDraftKingsPlayerData2` | `DRAFTTABLE TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 2 | `combine_props` | `combinePropData` | `Combined TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 3 | `ud_filter` | `exportDataToUDFilter` | `UD FILTER TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 4 | `prizepicks` | `fetchPrizePicksnfl` (league 7) | `Prizepicks TEST` (+ `FailedLeagues TEST`) | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 5 | `projections` | `combineNBAProjections` | `PROJECTIONS TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 6 | `combo_data` | `updateComboData` | `COMBO DATA TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 7 | `final_projections` | `updateFinalProjections` | `FINAL PROJECTIONS TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 8 | `cheat_sheet` | `createCheatSheet` | `CHEAT SHEET TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 9 | `lineups` | `processData` | `STARTING LINEUPS PROJECTION TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 10 | `dfs_cheat_sheet` | `combineSheetsSafely` + `updateDFSCheatWithPPFantasy` | `NBA DFS CHEAT SHEET TEST` | NBA CHEAT SHEET AND PROPS (`1zYQqcsZ…`) |
+| 11 | `pp_combo` | `mergePPandCombo` | `PP+CD TEST` | PRIZEPICKS NBA CHEAT SHEET WITH PROPS (`1wJQkHC1…`) |
+
+### Deliberate fixes vs original Apps Scripts
+- **Keep previous data on fetch/empty failure:** `drafttable`, `prizepicks`, `projections`, and downstream steps never clear their TEST tab before fetching or on empty/error responses.
+- **`FailedLeagues TEST` workbook bug fixed:** original `checkForFailedLeagues` pointed to an unrelated workbook (`1-Vc6fkKc…`); failures now log to `FailedLeagues TEST` in the main workbook.
+- **`combinePropData` stale date removed:** removed hardcoded `"Thu 08:00pm" -> "7/31/2025"`; weekday+time strings compute the next occurrence dynamically.
+- **`updateFinalProjections` clock & column guards:** uses actual UTC time instead of hardcoded `2026-01-26T19:11:00Z` for `Game Odds Snap`, and guards missing optional column indices so Python never overwrites the last column.

@@ -1,0 +1,47 @@
+name: NBA chain (TEST tabs)
+
+on:
+  schedule:
+    # Every 15 minutes (UTC). Quiet hours (2-6 AM CT) are skipped in nba_chain.py.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run now, ignoring quiet hours (2-6 AM CT)"
+        type: boolean
+        default: false
+      steps:
+        description: "Optional comma-separated step names (blank = all 11)"
+        type: string
+        default: ""
+
+concurrency:
+  group: nba-chain
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run NBA processing chain (TEST tabs only)
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          PRIZEPICKS_API_KEY: ${{ secrets.PRIZEPICKS_API_KEY }}
+          FORCE: ${{ inputs.force || false }}
+          STEPS: ${{ inputs.steps || '' }}
+        working-directory: nba
+        run: python nba_chain.py

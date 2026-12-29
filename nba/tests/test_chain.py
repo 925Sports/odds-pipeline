@@ -420,3 +420,22 @@ def test_pp_combo_merges_calculates_edge_and_callout():
     demon_row = grid[2]
     assert demon_row[h.index("Bet Tag")] == "Over"
     assert demon_row[h.index("Edge % Under")] == ""
+
+import nba_chain  # noqa: E402
+
+
+# ------------------------------------------------------------ Orchestrator
+def test_chain_quiet_hours_and_skip_handling(monkeypatch):
+    store = FakeStore()
+    # 3 AM CT -> quiet hours skipped unless force=True
+    q_now = datetime(2026, 12, 29, 3, 0, tzinfo=CT).astimezone(timezone.utc)
+    res_q = nba_chain.run_chain(store, now_utc=q_now, force=False)
+    assert res_q["quiet"] is True
+
+    # 2 PM CT -> runs selected step; StepSkipped is recorded cleanly (not failed)
+    day_now = datetime(2026, 12, 29, 14, 0, tzinfo=CT).astimezone(timezone.utc)
+    monkeypatch.delenv("PRIZEPICKS_API_KEY", raising=False)
+    res = nba_chain.run_chain(store, now_utc=day_now, only_steps=["prizepicks"])
+    assert res["quiet"] is False
+    assert len(res["skipped"]) == 1 and res["skipped"][0][0] == "prizepicks"
+    assert res["failed"] == []
