@@ -124,3 +124,6 @@ WRITE_TO_LIVE_TABS = env_flag("WRITE_TO_LIVE_TABS", False)
 DRY_RUN = env_flag("DRY_RUN", False)
 # FORCE=true: ignore pacing and pull everything once (manual test runs).
 FORCE = env_flag("FORCE", False)
+
+# The Odds API rejects more than 40 bookmakers in one call (INVALID_BOOKMAKERS).
+MAX_BOOKMAKERS_PER_CALL = 40

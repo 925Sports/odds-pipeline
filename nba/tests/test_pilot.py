@@ -267,3 +267,33 @@ def test_client_uses_free_events_and_bookmaker_list(capsys):
     assert p3["markets"] == "h2h,spreads,totals"
     assert region_equivalents(config.PROPS_BOOKMAKERS) == 5
     assert "SECRET-KEY-123" not in capsys.readouterr().out
+
+
+def test_props_split_into_40_book_chunks_and_merged():
+    import odds_client
+
+    class Resp:
+        def __init__(self, books):
+            self.status_code = 200
+            self.headers = {"x-requests-last": "10"}
+            self._b = books
+            self.text = ""
+
+        def json(self):
+            return {"id": "e1", "bookmakers": [{"key": b, "markets": []} for b in reversed(self._b)]}
+
+    class Sess:
+        def __init__(self):
+            self.calls = []
+
+        def get(self, url, params=None, timeout=None, headers=None):
+            books = params["bookmakers"].split(",")
+            self.calls.append(books)
+            return Resp(books)
+
+    sess = Sess()
+    api = odds_client.OddsApi("x", session=sess)
+    out = api.event_props("e1abcdefgh")
+    assert len(config.PROPS_BOOKMAKERS) > 40
+    assert all(len(c) <= 40 for c in sess.calls) and len(sess.calls) == 2
+    assert [b["key"] for b in out["bookmakers"]] == config.PROPS_BOOKMAKERS

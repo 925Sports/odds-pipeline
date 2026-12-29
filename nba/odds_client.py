@@ -80,14 +80,35 @@ class OddsApi:
         return {"regions": ",".join(config.REGIONS)}
 
     def event_props(self, event_id):
-        params = {
+        """Props for one game. The API takes at most MAX_BOOKMAKERS_PER_CALL books
+        per call, so a longer list is split into chunks (same credits: each 10
+        books costs 1 region either way) and the bookmakers are merged back in
+        config order."""
+        base = {
             "markets": ",".join(config.PROPS_MARKETS),
             "oddsFormat": config.ODDS_FORMAT,
             "dateFormat": config.DATE_FORMAT,
         }
-        params.update(self._book_params(config.PROPS_BOOKMAKERS))
-        return self._get(f"/sports/{config.SPORT_KEY}/events/{event_id}/odds", params,
-                         f"props {event_id[:8]}")
+        books = config.PROPS_BOOKMAKERS
+        if not books:
+            params = dict(base, **self._book_params(None))
+            return self._get(f"/sports/{config.SPORT_KEY}/events/{event_id}/odds", params,
+                             f"props {event_id[:8]}")
+        n = config.MAX_BOOKMAKERS_PER_CALL
+        chunks = [books[i:i + n] for i in range(0, len(books), n)]
+        merged = None
+        for i, chunk in enumerate(chunks, 1):
+            params = dict(base, bookmakers=",".join(chunk))
+            label = f"props {event_id[:8]}" + (f" ({i}/{len(chunks)})" if len(chunks) > 1 else "")
+            data = self._get(f"/sports/{config.SPORT_KEY}/events/{event_id}/odds", params, label)
+            if merged is None:
+                merged = dict(data)
+                merged["bookmakers"] = list(data.get("bookmakers") or [])
+            else:
+                merged["bookmakers"].extend(data.get("bookmakers") or [])
+        order = {b: i for i, b in enumerate(books)}
+        merged["bookmakers"].sort(key=lambda b: order.get(b.get("key"), len(order)))
+        return merged
 
     def game_odds(self):
         """One bulk call for h2h, spreads and totals across the whole slate."""
