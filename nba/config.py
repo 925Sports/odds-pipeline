@@ -59,7 +59,10 @@ PROPS_BOOKMAKERS = [
 GAME_BOOKMAKERS = []
 
 # ---------------------------------------------------------------- sheets
-PROPS_SPREADSHEET_ID = "1zjrYfKHJBPnH6oW73aZc_bt_NRSP6XNFg0UDt1J_7-o"   # raw NBA props
+PROPS_SPREADSHEET_ID = "1zjrYfKHJBPnH6oW73aZc_bt_NRSP6XNFg0UDt1J_7-o"   # raw NBA props (TEST tab + state)
+# Live props go straight into NBA CHEAT SHEET AND PROPS, the workbook that
+# copyPlayerProps used to copy into, so getOdds + copyPlayerProps can both be retired.
+PROPS_LIVE_SPREADSHEET_ID = "1zYQqcsZ_XNeKpIgpX5SgPUTJ0FQfWH9c01bbV7YcTEo"
 GAME_SPREADSHEET_ID = "1IZuFF0Cx640LsuzmmcgSfKJ93MVG6IWWJN2zagZ9cFE"    # NBA GAME ODDS - SCHEDULE
 
 PROPS_TAB_TEST = "PLAYER PROPS TEST"

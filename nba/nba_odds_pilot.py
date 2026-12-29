@@ -121,6 +121,7 @@ def run(api=None, gc=None):
     live = config.WRITE_TO_LIVE_TABS
     props_tab = config.PROPS_TAB_LIVE if live else config.PROPS_TAB_TEST
     game_tab = config.GAME_TAB_LIVE if live else config.GAME_TAB_TEST
+    props_ss = config.PROPS_LIVE_SPREADSHEET_ID if live else config.PROPS_SPREADSHEET_ID
     print(f"NBA odds pilot tick at {iso(now)} | target tabs: '{props_tab}', '{game_tab}'"
           f"{' | DRY RUN (CSV only)' if gc is None else ''}{' | FORCED' if config.FORCE else ''}")
 
@@ -138,7 +139,7 @@ def run(api=None, gc=None):
 
     # ---------------- props ----------------
     decisions = pacing.decide_props(events, state, now, force=config.FORCE)
-    old_meta, old_rows = sf.split_existing(out.read(config.PROPS_SPREADSHEET_ID, props_tab, "player_props.csv"))
+    old_meta, old_rows = sf.split_existing(out.read(props_ss, props_tab, "player_props.csv"))
     new_rows = {eid: rows for eid, rows in old_rows.items() if eid in listed}
     props_state = {k: v for k, v in state.get("props", {}).items() if k in listed}
     pulled = 0
@@ -165,7 +166,7 @@ def run(api=None, gc=None):
             print(f"  props pull  {label}: no props returned ({reason})")
     if pulled or set(old_rows) - listed:
         grid = sf.build_grid(meta_from(api, old_meta), new_rows, order)
-        out.write(config.PROPS_SPREADSHEET_ID, props_tab, "player_props.csv", grid)
+        out.write(props_ss, props_tab, "player_props.csv", grid)
     else:
         print("  props: nothing due, tab left as is")
     state["props"] = props_state
