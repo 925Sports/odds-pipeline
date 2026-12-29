@@ -1,6 +1,7 @@
 name: NBA odds
 
 on:
+  # GitHub runs this schedule only from the default branch (main).
   schedule:
     # Every 5 minutes (UTC). The script decides what is actually due.
     - cron: "*/5 * * * *"

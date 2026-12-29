@@ -1,6 +1,7 @@
 name: NBA chain (TEST tabs)
 
 on:
+  # GitHub runs this schedule only from the default branch (main).
   schedule:
     # Every 15 minutes (UTC). Quiet hours (2-6 AM CT) are skipped in nba_chain.py.
     - cron: "*/15 * * * *"
