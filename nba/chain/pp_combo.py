@@ -11,7 +11,7 @@ External workbooks required:
 """
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import unicodedata
 from typing import Any
@@ -372,6 +372,7 @@ def transform(
 
     for raw_pp_row in pp_data[1:]:
         pp_row = list(raw_pp_row)
+        pp_row.extend([""] * (len(pp_headers) - len(pp_row)))
         player = normalize_name(cell_val(pp_row, player_idx, ""))
         stat_type = cell_str(pp_row, stat_idx).lower()
         line = to_float(cell_val(pp_row, line_idx, ""))
@@ -646,13 +647,112 @@ def _parse_eastern_wall(value: Any) -> datetime | None:
     return None
 
 
-def correct_pp_times(grid: list[list[Any]]) -> list[list[Any]]:
+def _serial_datetime(value: Any) -> datetime | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if not 20000 < value < 100000:
+        return None
+    seconds = round(float(value) * 86400)
+    return datetime(1899, 12, 30) + timedelta(seconds=seconds)
+
+
+def _parse_day(value: Any):
+    serial = _serial_datetime(value)
+    if serial is not None:
+        return serial.date()
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    for fmt in ("%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y"):
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _parse_clock(value: Any):
+    """Return seconds since midnight for a Sheets time or clock string."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if 0 <= value < 1:
+            return round(float(value) * 86400) % 86400
+        return None
+    if isinstance(value, str):
+        text = re.sub(r"\s+", " ", value.strip()).upper()
+        for fmt in ("%I:%M %p", "%I:%M:%S %p", "%H:%M", "%H:%M:%S", "%I:%M%p"):
+            try:
+                t = datetime.strptime(text, fmt)
+                return t.hour * 3600 + t.minute * 60 + t.second
+            except ValueError:
+                continue
+    return None
+
+
+def _id_text(value: Any) -> str:
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip() if value is not None else ""
+
+
+def _corrected_prizepicks(grid: list[list[Any]]) -> dict[str, datetime]:
+    """Date and Start Time (CST) produced by the Python PrizePicks step."""
+    if not grid:
+        return {}
+    h = [str(x) for x in grid[0]]
+    if not all(n in h for n in ("Data ID", "Date", "Start Time (CST)")):
+        return {}
+    di, day_i, ti = h.index("Data ID"), h.index("Date"), h.index("Start Time (CST)")
+    out = {}
+    for row in grid[1:]:
+        day = _parse_day(cell_val(row, day_i, ""))
+        clock = _parse_clock(cell_val(row, ti, ""))
+        key = _id_text(cell_val(row, di, ""))
+        if day is not None and clock is not None and key:
+            local = datetime.combine(day, datetime.min.time()) + timedelta(seconds=clock)
+            out[key] = local.replace(tzinfo=CT).astimezone(timezone.utc)
+    return out
+
+
+def _combo_commence_times(combo: list[list[Any]]) -> dict[str, set[datetime]]:
+    """Odds API game times by team, including games with no Underdog match."""
+    out: dict[str, set[datetime]] = {}
+    if not combo:
+        return out
+    h = [str(x) for x in combo[0]]
+    ci, hi, ai = _idx(h, "commence_time"), _idx(h, "home_team"), _idx(h, "away_team")
+    if min(ci, hi, ai) < 0:
+        return out
+    seen = set()
+    for row in combo[1:]:
+        key = (cell_val(row, ci, ""), cell_str(row, hi), cell_str(row, ai))
+        try:
+            if key in seen:
+                continue
+            seen.add(key)
+        except TypeError:
+            continue
+        dt = _parse_iso(key[0])
+        if dt is None:
+            continue
+        for team in key[1:]:
+            low = team.lower().strip()
+            code = TEAM_CODES.get(low, team.upper().strip())
+            out.setdefault(code, set()).add(dt)
+    return out
+
+
+def correct_pp_times(
+    grid: list[list[Any]],
+    corrected_pp: list[list[Any]] | None = None,
+    combo: list[list[Any]] | None = None,
+) -> list[list[Any]]:
     """Correct PP+CD Start Time (CST) and write Game Start Time as ISO UTC.
 
     Live PrizePicks 'Start Time (CST)' is six hours early because the old script
-    subtracted the CST offset and then formatted in GMT-6. Live PP+CD also shows
-    an extra 36 minutes 36 seconds. The correct tip is taken from Scheduled At
-    (ISO UTC), or from Game Start Time when that is an Eastern wall-clock value.
+    subtracted the CST offset and then formatted in GMT-6. The correct tip is
+    taken from Scheduled At (ISO UTC). Without that, use Game Start Time (an
+    Eastern wall-clock value, including Sheets serial numbers), then the corrected
+    PrizePicks output from this run, then the corresponding Odds API commence_time.
 
     Game Start Time is written as ISO UTC with Z, matching Scheduled At.
     """
@@ -666,13 +766,39 @@ def correct_pp_times(grid: list[list[Any]]) -> list[list[Any]]:
     start_i = idx("Start Time (CST)")
     gst_i = idx("Game Start Time")
     sched_i = idx("Scheduled At")
+    id_i = idx("Data ID")
+    team_i = idx("Team")
+    date_i = idx("Date")
+    pp_times = _corrected_prizepicks(corrected_pp or [])
+    odds_times = None
     out = [list(grid[0])]
+
     for row in grid[1:]:
         r = list(row)
-        sched = _parse_iso(r[sched_i]) if 0 <= sched_i < len(r) else None
-        gst_raw = r[gst_i] if 0 <= gst_i < len(r) else ""
-        gst = _parse_iso(gst_raw) or _parse_eastern_wall(gst_raw)
-        tip = sched or gst
+        sched = _parse_iso(cell_val(r, sched_i, ""))
+        tip = sched
+        if tip is None:
+            gst_raw = cell_val(r, gst_i, "")
+            tip = _parse_iso(gst_raw) or _parse_eastern_wall(gst_raw)
+            if tip is None:
+                serial = _serial_datetime(gst_raw)
+                # An exact midnight serial is only a date, not a known tip time.
+                if serial is not None and (serial.hour or serial.minute or serial.second):
+                    tip = serial.replace(tzinfo=ET).astimezone(timezone.utc)
+        if tip is None:
+            tip = pp_times.get(_id_text(cell_val(r, id_i, "")))
+        if tip is None and combo:
+            if odds_times is None:
+                odds_times = _combo_commence_times(combo)
+            day = _parse_day(cell_val(r, date_i, ""))
+            team = cell_str(r, team_i).split("/")[0].lower().strip()
+            code = TEAM_CODES.get(team, team.upper())
+            candidates = {
+                dt for dt in odds_times.get(code, set())
+                if day is not None and dt.astimezone(CT).date() == day
+            }
+            if len(candidates) == 1:
+                tip = next(iter(candidates))
         if tip is not None and start_i >= 0:
             while len(r) <= start_i:
                 r.append("")
@@ -712,7 +838,15 @@ def run(store: SheetsStore) -> dict:
     except SheetAccessError as e:
         print(f"  PP+CD warning: fantasy score sheet inaccessible ({e}); continuing without fantasy scores")
 
-    grid = correct_pp_times(transform(pp, combo, injuries, lineups, final_proj, dvp, averages, dvp2, opp, ud, fantasy))
+    corrected_pp = getattr(store, "outputs", {}).get((MAIN_SPREADSHEET_ID, "prizepicks"), [])
+    if not corrected_pp and not getattr(store, "write_live", False):
+        # Standalone test-mode run: reuse cached Prizepicks TEST data if present.
+        corrected_pp = getattr(store, "_values", {}).get((MAIN_SPREADSHEET_ID, "prizepicks test"), [])
+    grid = correct_pp_times(
+        transform(pp, combo, injuries, lineups, final_proj, dvp, averages, dvp2, opp, ud, fantasy),
+        corrected_pp=corrected_pp,
+        combo=combo,
+    )
     if len(grid) < 2:
         raise StepSkipped("PP+CD produced 0 rows; keeping previous tab")
     tab = store.write_test_tab(PP_SPREADSHEET_ID, LIVE_TAB, grid, label="PRIZEPICKS NBA CHEAT SHEET WITH PROPS")

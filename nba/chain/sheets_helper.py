@@ -83,8 +83,16 @@ def js_round(x: float) -> int:
 
 
 def js_fixed(x: float, digits: int) -> str:
-    """Format a float to fixed decimals like JS Number.toFixed."""
-    return f"{x:.{digits}f}"
+    """Format like JS Number.toFixed: exact binary value, ties away from zero."""
+    if not math.isfinite(x) or abs(x) >= 1e21:
+        return f"{x:.{digits}f}"
+    from decimal import Decimal, ROUND_HALF_UP, localcontext
+    with localcontext() as ctx:
+        ctx.prec = 340
+        d = Decimal.from_float(float(x))
+        q = Decimal(1).scaleb(-digits)
+        out = format(d.copy_abs().quantize(q, rounding=ROUND_HALF_UP), "f")
+    return ("-" + out) if x < 0 else out
 
 
 def _col_letter(n: int) -> str:
@@ -237,6 +245,10 @@ def preserve_iso_columns(grid: list[list[Any]], live_tab_name: str) -> list[list
     return out
 
 
+def _has_first_data_row(values: list[list[Any]]) -> bool:
+    return len(values) >= 2 and any(c != "" and c is not None for c in values[1])
+
+
 class SheetsStore:
     """Cached gspread wrapper. Writes TEST tabs unless cutover is enabled."""
 
@@ -250,6 +262,8 @@ class SheetsStore:
         self.outputs: dict[tuple[str, str], list[list[Any]]] = {}
         self.tab_ids: list[tuple[str, str, int]] = []
         self._formats: dict[tuple[str, str], dict] = {}
+        self._reread_empty: set[tuple[str, str]] = set()
+        self._recovered: set[tuple[str, str]] = set()
 
     def open_book(self, spreadsheet_id: str, label: str = ""):
         if spreadsheet_id in self._books:
@@ -327,15 +341,59 @@ class SheetsStore:
         self._prefetched.add(spreadsheet_id)
 
     def _read_ws(self, spreadsheet_id: str, ws) -> list[list[Any]]:
-        key = (spreadsheet_id, ws.title.strip().lower())
+        name = ws.title.strip().lower()
+        key = (spreadsheet_id, name)
         if key in self._values:
-            return self._values[key]
-        values = with_retry(
-            lambda: ws.get_values(value_render_option="UNFORMATTED_VALUE"),
-            label=f"read {ws.title}",
-        )
-        self._values[key] = values
+            values = self._values[key]
+        else:
+            values = with_retry(
+                lambda: ws.get_values(value_render_option="UNFORMATTED_VALUE"),
+                label=f"read {ws.title}",
+            )
+            self._values[key] = values
+
+        # Legacy Apps Scripts clear data rows before refilling live tabs.
+        # Don't keep using that temporarily empty snapshot for the whole run.
+        if (
+            spreadsheet_id == MAIN_SPREADSHEET_ID
+            and name in CHAIN_OUTPUT_TABS
+            and name != "failedleagues"
+            and not _has_first_data_row(values)
+        ):
+            import time
+            own = self.outputs.get(key)
+            if own and _has_first_data_row(own):
+                if key not in self._recovered:
+                    print(f"  '{ws.title}' has no data; using this run's output for '{ws.title}'")
+                    self._recovered.add(key)
+                return own
+            if key not in self._reread_empty:
+                self._reread_empty.add(key)
+                for delay in (2, 5):
+                    print(f"  '{ws.title}' has no data; re-reading in {delay}s")
+                    time.sleep(delay)
+                    values = with_retry(
+                        lambda: ws.get_values(value_render_option="UNFORMATTED_VALUE"),
+                        label=f"re-read {ws.title}",
+                    )
+                    self._values[key] = values
+                    if _has_first_data_row(values):
+                        break
         return values
+
+    def list_cached_test_tabs(self) -> list[tuple[str, str, int]]:
+        """Return gids of existing TEST tabs without making API calls."""
+        result = []
+        for sid, sheets in self._sheet_lists.items():
+            if sid not in (MAIN_SPREADSHEET_ID, PP_SPREADSHEET_ID):
+                continue
+            for ws in sheets:
+                title = str(ws.title)
+                if title.endswith(" TEST") and title[:-5].strip().lower() in CHAIN_OUTPUT_TABS:
+                    gid = getattr(ws, "id", None)
+                    if gid is not None:
+                        result.append((sid, title, int(gid)))
+        return result
 
     def _memory(self, spreadsheet_id: str, title: str):
         if not self.write_live:

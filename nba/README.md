@@ -199,3 +199,13 @@ The workflow log prints the gid of every tab written, including `NBA DFS CHEAT S
 - `PP+CD`: `Start Time (CST)` is corrected to the real Central tip time. The live value is six hours early, and live PP+CD also shows an extra 36 minutes 36 seconds. `Game Start Time` is written as ISO UTC with `Z`, the same form as `Scheduled At`, instead of the old Eastern wall-clock text such as `12/29/2026 19:00:00`. PrizePicks Optimizer also reads this column.
 - `UD FILTER`: header stays row 1, and `Scheduled At` stays ISO with `Z`.
 - `NBA DFS CHEAT SHEET`: 78 columns, including the duplicate `Opp`, `PrizePicks`, and `MIN Avg` headers. `Draftable ID` is plain integer text. The `Date` column stays the JavaScript date string.
+
+## Alignment, rounding, and temporarily empty inputs
+
+The Sheets API omits trailing empty cells from each row. The lineup, NBA DFS cheat sheet, and PP+CD merges pad input rows to the width of their headers before appending columns, matching Apps Script's rectangular ranges. Decimal formatting rounds exact halfway values away from zero, like JavaScript `toFixed`.
+
+The legacy Apps Scripts clear live data rows before refilling them. If a main-workbook input produced by this chain has no data, the chain uses the output it already produced in the same run, if available, or re-reads the live tab up to two times. This does not change which tabs are written.
+
+For `PP+CD`, `Scheduled At` remains the first source for the tip time. If it is missing, a numeric Sheets value in `Game Start Time` is treated as Eastern time. If that is also missing, the chain uses the corrected PrizePicks time from the same run or the Odds API commence time for that team.
+
+The final log also prints the gids of existing TEST tabs that were not written during the run.

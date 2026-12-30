@@ -117,6 +117,11 @@ def run_chain(
         print("Tab gids:")
         for _sid, title, gid in ids:
             print(f"  {title}: {gid}")
+    if not getattr(store, "write_live", False) and hasattr(store, "list_cached_test_tabs"):
+        written = {(sid, title) for sid, title, _gid in ids}
+        for sid, title, gid in store.list_cached_test_tabs():
+            if (sid, title) not in written:
+                print(f"  gid {title}: {gid} (existing tab; not written this run)")
     return {"ok": ok, "skipped": skipped, "failed": failed, "quiet": False}
 
 
