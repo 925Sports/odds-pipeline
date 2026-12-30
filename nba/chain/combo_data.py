@@ -507,5 +507,7 @@ def run(store: SheetsStore) -> dict:
     grid = transform(props, proj, final_proj, ud, logos)
     if len(grid) <= 1:
         raise StepSkipped("COMBO DATA transform produced 0 rows; keeping previous tab")
+    from .game_odds import apply_to_combo, load_current_game_lines
+    grid = apply_to_combo(grid, load_current_game_lines(store), final_proj, proj, _norm_player)
     tab = store.write_test_tab(MAIN_SPREADSHEET_ID, LIVE_TAB, grid, label="NBA CHEAT SHEET AND PROPS")
     return {"tab": tab, "rows": len(grid) - 1}

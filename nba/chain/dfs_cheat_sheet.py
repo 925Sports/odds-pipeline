@@ -328,5 +328,9 @@ def run(store: SheetsStore) -> dict:
     grid = enrich_with_pp_fantasy(base_grid, injuries, lineups, final_proj, ud, averages, opp, dvp, fantasy)
     if len(grid) < 2:
         raise StepSkipped("NBA DFS CHEAT SHEET enrichment produced 0 rows; keeping previous tab")
+    from .game_odds import apply_to_dfs, export_if_configured, load_current_game_lines
+    current = load_current_game_lines(store)
+    export_if_configured(current)
+    grid = apply_to_dfs(grid, current)
     tab = store.write_test_tab(MAIN_SPREADSHEET_ID, LIVE_TAB, grid, label="NBA CHEAT SHEET AND PROPS")
     return {"tab": tab, "rows": len(grid) - 1}

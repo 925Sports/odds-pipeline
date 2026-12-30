@@ -54,6 +54,7 @@ jobs:
           # Off unless the repo variable or the manual input is true.
           CHAIN_WRITE_LIVE: ${{ inputs.cutover || vars.CHAIN_WRITE_LIVE || 'false' }}
           DFS_CSV_PATH: ${{ github.workspace }}/data/nba/test/nba_dfs_cheat_sheet.csv
+          GAME_ODDS_CSV_PATH: ${{ github.workspace }}/data/nba/game_odds.csv
         working-directory: nba
         run: python nba_chain.py
       # Runs inside the same nba-sheets concurrency group as the Sheets writes.

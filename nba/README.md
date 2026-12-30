@@ -218,3 +218,9 @@ After a successful `dfs_cheat_sheet` step in TEST mode, the workflow writes the 
 
 - **CHEAT SHEET:** each row writes the stats known before that row infers missing values from combo markets, as Apps Script does. The first processed row for a player and date therefore leaves inferred stats blank, while later slates or roles for that player and date display them. The inferred values are used for fantasy-point calculations on every row.
 - **PROJECTIONS:** player names are matched across STATAPI, SportsLine, and FanDuel after removing accents, while displayed names are preserved. HTML-encoded apostrophes are also matched to the same player rather than creating a separate row.
+
+## Current game lines
+
+The combo_data, final_projections, and dfs_cheat_sheet steps read the live ODDS tab in the NBA game odds workbook and calculate Fav, Spread, and O/U from the average spread and total, rounded to one decimal. final_projections falls back to Game Odds Snap for teams without current lines or if ODDS cannot be read. Sheet layouts are unchanged, and the chain still writes only TEST tabs unless cutover is enabled.
+
+With GAME_ODDS_CSV_PATH set, the workflow saves two rows per upcoming game to data/nba/game_odds.csv. The commit step includes this file and the DFS CSV, and commits only when either changed.

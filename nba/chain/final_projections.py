@@ -5,6 +5,8 @@ Game Odds Snap, CHEAT SHEET, and DRAFTTABLE from NBA CHEAT SHEET AND PROPS and
 writes to 'FINAL PROJECTIONS TEST'.
 
 Deliberate fixes vs Apps Script:
+- Uses the current game ODDS tab for Fav, Spread, O/U, and Opp, falling back to
+  Game Odds Snap when current ODDS are unavailable.
 - Uses actual current UTC time (now_utc) instead of the hardcoded
   '2026-01-26T19:11:00Z' timestamp when filtering upcoming Game Odds Snap rows.
 - Guards column indices >= 0 before assigning into rows so missing optional
@@ -294,6 +296,9 @@ def transform(
                     row[ci] = sum(vals) / len(vals)
 
         team_ab = cell_str(row, team_idx).upper()
+        if team_ab not in team_odds_map:
+            from .game_odds import ALIASES
+            team_ab = ALIASES.get(team_ab, team_ab)
         if team_ab in team_odds_map:
             oi = team_odds_map[team_ab]
             _set(row, opp_idx, oi["oppAb"])
@@ -351,6 +356,10 @@ def run(store: SheetsStore, now_utc: datetime | None = None) -> dict:
     dt = store.read_tab(MAIN_SPREADSHEET_ID, "DRAFTTABLE", label="NBA CHEAT SHEET AND PROPS")
     if len(proj) < 2:
         raise StepSkipped("'PROJECTIONS' is empty or missing")
+    from .game_odds import export_if_configured, load_current_game_lines, merge_snapshot
+    current = load_current_game_lines(store, now_utc)
+    export_if_configured(current)
+    odds = merge_snapshot(current, odds)
     grid = transform(proj, combo, existing_final, odds, cheat, dt, now_utc=now_utc)
     if len(grid) <= 1:
         raise StepSkipped("FINAL PROJECTIONS produced 0 rows; keeping previous tab")
