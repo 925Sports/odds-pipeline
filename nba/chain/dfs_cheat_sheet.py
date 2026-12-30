@@ -135,7 +135,9 @@ def combine_sheets_safely(
         key = f"{_clean_join_name(cell_val(c_row, 0, ''))}|{cell_str(c_row, 2).upper().strip()}"
         f_row = final_map.get(key, blank_final)
         added_vals = [cell_val(f_row, idx, "") for idx in added_indices]
-        out.append(list(c_row) + added_vals)
+        base = list(c_row)
+        base.extend([""] * (len(cheat_headers) - len(base)))
+        out.append(base + added_vals)
     return out
 
 
@@ -298,7 +300,9 @@ def enrich_with_pp_fantasy(
         ]
         if pp_vals[added_opp_idx] == "":
             pp_vals[added_opp_idx] = cell_val(row, first_opp_idx, "")
-        out.append(list(row) + pp_vals)
+        base = list(row)
+        base.extend([""] * (len(dfs_headers) - len(base)))
+        out.append(base + pp_vals)
     return out
 
 

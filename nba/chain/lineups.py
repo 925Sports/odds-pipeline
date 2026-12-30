@@ -85,7 +85,12 @@ def transform(
 
         abbr = get_team_abbr(team)
         min_avg = (team_projections.get(abbr) or {}).get(clean_name, "")
-        out.append(list(row) + [est_return, status, comment, inj_team, min_avg])
+        # Sheets API omits trailing empty cells; Apps Script returns full rows.
+        base = list(row)
+        width = len(starting_rows[0])
+        if len(base) < width:
+            base.extend([""] * (width - len(base)))
+        out.append(base + [est_return, status, comment, inj_team, min_avg])
     return out
 
 
