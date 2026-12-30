@@ -1,0 +1,13 @@
+Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
+2026-12-31T00:10:00Z,2026-12-30,DET,Detroit Pistons,NOP,New Orleans Pelicans,Home,Yes,-9.2,219.9
+2026-12-31T00:10:00Z,2026-12-30,NOP,New Orleans Pelicans,DET,Detroit Pistons,Away,No,9.2,219.9
+2026-12-31T00:40:00Z,2026-12-30,TOR,Toronto Raptors,WAS,Washington Wizards,Home,Yes,-7.8,218.5
+2026-12-31T00:40:00Z,2026-12-30,WAS,Washington Wizards,TOR,Toronto Raptors,Away,No,7.8,218.5
+2026-12-31T01:10:00Z,2026-12-30,CHI,Chicago Bulls,BOS,Boston Celtics,Home,No,11.8,226.4
+2026-12-31T01:10:00Z,2026-12-30,BOS,Boston Celtics,CHI,Chicago Bulls,Away,Yes,-11.8,226.4
+2026-12-31T02:10:00Z,2026-12-30,PHX,Phoenix Suns,PHI,Philadelphia 76ers,Home,Yes,-3.3,219.9
+2026-12-31T02:10:00Z,2026-12-30,PHI,Philadelphia 76ers,PHX,Phoenix Suns,Away,No,3.3,219.9
+2026-12-31T02:10:00Z,2026-12-30,UTA,Utah Jazz,NYK,New York Knicks,Home,No,4.7,225.9
+2026-12-31T02:10:00Z,2026-12-30,NYK,New York Knicks,UTA,Utah Jazz,Away,Yes,-4.7,225.9
+2026-12-31T03:10:00Z,2026-12-30,GSW,Golden State Warriors,HOU,Houston Rockets,Home,No,7.5,221.5
+2026-12-31T03:10:00Z,2026-12-30,HOU,Houston Rockets,GSW,Golden State Warriors,Away,Yes,-7.5,221.5
