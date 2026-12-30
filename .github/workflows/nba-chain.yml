@@ -31,6 +31,8 @@ jobs:
   chain:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -51,8 +53,14 @@ jobs:
           STEPS: ${{ inputs.steps || '' }}
           # Off unless the repo variable or the manual input is true.
           CHAIN_WRITE_LIVE: ${{ inputs.cutover || vars.CHAIN_WRITE_LIVE || 'false' }}
+          DFS_CSV_PATH: ${{ github.workspace }}/data/nba/test/nba_dfs_cheat_sheet.csv
         working-directory: nba
         run: python nba_chain.py
+      # Runs inside the same nba-sheets concurrency group as the Sheets writes.
+      - name: Commit NBA DFS cheat sheet TEST CSV if changed
+        if: ${{ !cancelled() && steps.chain.outcome != 'skipped' && github.ref == 'refs/heads/main' }}
+        run: bash nba/commit_dfs_csv.sh
+
       - name: Compare TEST tabs with live tabs (read-only)
         if: ${{ !cancelled() && steps.chain.outcome != 'skipped' }}
         continue-on-error: true

@@ -209,3 +209,7 @@ The legacy Apps Scripts clear live data rows before refilling them. If a main-wo
 For `PP+CD`, `Scheduled At` remains the first source for the tip time. If it is missing, a numeric Sheets value in `Game Start Time` is treated as Eastern time. If that is also missing, the chain uses the corrected PrizePicks time from the same run or the Odds API commence time for that team.
 
 The final log also prints the gids of existing TEST tabs that were not written during the run.
+
+## NBA DFS cheat sheet TEST CSV
+
+After a successful `dfs_cheat_sheet` step in TEST mode, the workflow writes the normalized output to `data/nba/test/nba_dfs_cheat_sheet.csv`. It commits and pushes that file with `GITHUB_TOKEN` only when the content changed, after pulling with rebase. The commit happens inside the shared `nba-sheets` concurrency group. If the DFS step is skipped or fails, the previous CSV is kept.

@@ -133,7 +133,17 @@ def main():
     gc = sheets_io.open_client()
     store = SheetsStore(gc, write_live=write_live)
     summary = run_chain(store, force=force, only_steps=only_steps)
-    sys.exit(1 if summary["failed"] else 0)
+    export_failed = False
+    export_path = os.environ.get("DFS_CSV_PATH", "").strip()
+    if export_path and not summary.get("quiet"):
+        from pathlib import Path
+        from export_dfs_csv import export_dfs_csv
+        try:
+            export_dfs_csv(store, summary, Path(export_path))
+        except Exception as e:
+            print(f"DFS CSV export failed: {e}")
+            export_failed = True
+    sys.exit(1 if summary["failed"] or export_failed else 0)
 
 
 if __name__ == "__main__":
