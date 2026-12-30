@@ -213,3 +213,8 @@ The final log also prints the gids of existing TEST tabs that were not written d
 ## NBA DFS cheat sheet TEST CSV
 
 After a successful `dfs_cheat_sheet` step in TEST mode, the workflow writes the normalized output to `data/nba/test/nba_dfs_cheat_sheet.csv`. It commits and pushes that file with `GITHUB_TOKEN` only when the content changed, after pulling with rebase. The commit happens inside the shared `nba-sheets` concurrency group. If the DFS step is skipped or fails, the previous CSV is kept.
+
+## Matching inferred stats and accented player names
+
+- **CHEAT SHEET:** each row writes the stats known before that row infers missing values from combo markets, as Apps Script does. The first processed row for a player and date therefore leaves inferred stats blank, while later slates or roles for that player and date display them. The inferred values are used for fantasy-point calculations on every row.
+- **PROJECTIONS:** player names are matched across STATAPI, SportsLine, and FanDuel after removing accents, while displayed names are preserved. HTML-encoded apostrophes are also matched to the same player rather than creating a separate row.

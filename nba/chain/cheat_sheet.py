@@ -325,10 +325,13 @@ def transform(
             "gameStartTime": "", "matchTitle": "", "gameShortTitle": "",
             "venueName": "", "venueType": "", "broadcasts": "",
         }
-        # Work on a copy so combo inference on one slate doesn't mutate another
-        stats = dict((player_prop_stats.get(stats_key) or {}).get(psr["date"]) or {})
+        # Use a working copy for this slate. Apps Script shares the player's stats
+        # across slates: the first processed row displays only direct values, and
+        # later rows for the same player and date also display inferred values.
+        stored_stats = (player_prop_stats.get(stats_key) or {}).get(psr["date"])
+        stats = dict(stored_stats or {})
 
-        raw_stat_cols = [stats.get(s, "") for s in RELEVANT_STATS]
+        raw_stat_cols = [stats.get(s, "") or "" for s in RELEVANT_STATS]
 
         proj = player_proj_map.get(pk) or (player_proj_map.get(NAME_MAPPING[pk], 0.0) if pk in NAME_MAPPING else 0.0)
         if psr["position"] in ("DST", "DEF"):
@@ -379,6 +382,9 @@ def transform(
             fantasy_pts = 0.0
         if psr["position"] != "DST" and psr["status"] in ("OUT", "D"):
             fantasy_pts = 0.0
+
+        if stored_stats is not None:
+            stored_stats.update(stats)
 
         implied_fp = psr["salary"] / 1000.0 * 3.0
         if fantasy_pts > 0:

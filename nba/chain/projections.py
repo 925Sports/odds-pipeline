@@ -9,6 +9,7 @@ return 0 players.
 """
 import html as html_lib
 import re
+import unicodedata
 from typing import Any
 
 import requests
@@ -75,6 +76,9 @@ def normalize_name(name: Any) -> str:
         return ""
     n = str(name)
     n = html_lib.unescape(n)
+    # Sources spell the same player with and without accents (Dončić / Doncic).
+    n = unicodedata.normalize("NFD", n)
+    n = "".join(ch for ch in n if unicodedata.category(ch) != "Mn")
     n = re.sub(r"['\x60\u2019\u2018\u02bc]", "", n)
     n = n.replace(".", "")
     n = re.sub(r"[-,]", " ", n)
