@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import config
+import links_io
 import pacing
 import sheet_format as sf
 from odds_client import OddsApi, OddsApiError
@@ -136,6 +137,7 @@ def run(api=None, gc=None):
     order = [e["id"] for e in events]
     listed = set(order)
     failures = []
+    pulled_link_events = []
 
     # ---------------- props ----------------
     decisions = pacing.decide_props(events, state, now, force=config.FORCE)
@@ -155,6 +157,8 @@ def run(api=None, gc=None):
             failures.append(str(err))
             print(f"  props FAIL  {label}: {err}")
             continue
+        if isinstance(data, dict):
+            pulled_link_events.append(data)
         rows = sf.event_rows(data if isinstance(data, dict) else {})
         props_state[e["id"]] = iso(now)
         pulled += 1
@@ -183,6 +187,7 @@ def run(api=None, gc=None):
                 data = None
             rows_by_event = {}
             for ev in data or []:
+                pulled_link_events.append(ev)
                 rows_by_event[ev["id"]] = sf.event_rows(ev)
             game_order = [eid for eid in order if eid in rows_by_event] + \
                          [eid for eid in rows_by_event if eid not in listed]
@@ -197,6 +202,14 @@ def run(api=None, gc=None):
             print(f"  game odds FAIL: {err}")
     else:
         print(f"  game odds skip: {reason}")
+
+    if pulled_link_events or listed:
+        try:
+            links_io.merge_and_save_links(
+                links_io.default_links_path(), iso(now), order, pulled_link_events
+            )
+        except Exception as err:
+            print(f"  links JSON write skipped: {err}")
 
     state["last_tick"] = iso(now)
     store.save(state)

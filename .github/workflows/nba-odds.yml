@@ -27,6 +27,8 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -45,5 +47,10 @@ jobs:
           FORCE: ${{ inputs.force || false }}
           # Repo variable WRITE_TO_LIVE_TABS=true switches every run to the live tabs.
           WRITE_TO_LIVE_TABS: ${{ inputs.live_tabs || vars.WRITE_TO_LIVE_TABS || 'false' }}
+          LINKS_JSON_PATH: ${{ github.workspace }}/data/nba_links.json
         working-directory: nba
         run: python nba_odds_pilot.py
+
+      - name: Commit NBA links JSON if changed
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        run: bash nba/commit_links_json.sh

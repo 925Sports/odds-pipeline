@@ -88,6 +88,8 @@ class OddsApi:
             "markets": ",".join(config.PROPS_MARKETS),
             "oddsFormat": config.ODDS_FORMAT,
             "dateFormat": config.DATE_FORMAT,
+            "includeLinks": "true",
+            "includeSids": "true",
         }
         books = config.PROPS_BOOKMAKERS
         if not books:
@@ -116,6 +118,8 @@ class OddsApi:
             "markets": ",".join(config.GAME_MARKETS),
             "oddsFormat": config.ODDS_FORMAT,
             "dateFormat": config.DATE_FORMAT,
+            "includeLinks": "true",
+            "includeSids": "true",
         }
         params.update(self._book_params(config.GAME_BOOKMAKERS))
         return self._get(f"/sports/{config.SPORT_KEY}/odds", params, "game odds (bulk)")
