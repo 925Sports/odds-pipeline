@@ -1,8 +1,8 @@
 Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
-2026-12-31T20:10:00Z,2026-12-31,ATL,Atlanta Hawks,MIL,Milwaukee Bucks,Home,Yes,-10.5,228.7
-2026-12-31T20:10:00Z,2026-12-31,MIL,Milwaukee Bucks,ATL,Atlanta Hawks,Away,No,10.5,228.7
-2026-12-31T20:10:00Z,2026-12-31,CLE,Cleveland Cavaliers,LAC,Los Angeles Clippers,Home,Yes,-11.5,229.5
-2026-12-31T20:10:00Z,2026-12-31,LAC,Los Angeles Clippers,CLE,Cleveland Cavaliers,Away,No,11.5,229.5
+2026-12-31T20:10:00Z,2026-12-31,ATL,Atlanta Hawks,MIL,Milwaukee Bucks,Home,Yes,-11,228.7
+2026-12-31T20:10:00Z,2026-12-31,MIL,Milwaukee Bucks,ATL,Atlanta Hawks,Away,No,11,228.7
+2026-12-31T20:10:00Z,2026-12-31,CLE,Cleveland Cavaliers,LAC,Los Angeles Clippers,Home,Yes,-10.8,229.9
+2026-12-31T20:10:00Z,2026-12-31,LAC,Los Angeles Clippers,CLE,Cleveland Cavaliers,Away,No,10.8,229.9
 2026-12-31T20:10:00Z,2026-12-31,IND,Indiana Pacers,ORL,Orlando Magic,Home,Yes,-1.7,217.2
 2026-12-31T20:10:00Z,2026-12-31,ORL,Orlando Magic,IND,Indiana Pacers,Away,No,1.7,217.2
 2026-12-31T21:10:00Z,2026-12-31,MIN,Minnesota Timberwolves,DEN,Denver Nuggets,Home,No,1.9,230.2
