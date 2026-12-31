@@ -1,23 +1,21 @@
 Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
-2026-12-31T01:10:00Z,2026-12-30,CHI,Chicago Bulls,BOS,Boston Celtics,Home,No,12.4,226.6
-2026-12-31T01:10:00Z,2026-12-30,BOS,Boston Celtics,CHI,Chicago Bulls,Away,Yes,-12.4,226.6
 2026-12-31T02:10:00Z,2026-12-30,PHX,Phoenix Suns,PHI,Philadelphia 76ers,Home,Yes,-3.8,221.6
 2026-12-31T02:10:00Z,2026-12-30,PHI,Philadelphia 76ers,PHX,Phoenix Suns,Away,No,3.8,221.6
 2026-12-31T02:10:00Z,2026-12-30,UTA,Utah Jazz,NYK,New York Knicks,Home,No,5.5,224.8
 2026-12-31T02:10:00Z,2026-12-30,NYK,New York Knicks,UTA,Utah Jazz,Away,Yes,-5.5,224.8
-2026-12-31T03:10:00Z,2026-12-30,GSW,Golden State Warriors,HOU,Houston Rockets,Home,No,4.5,219.9
-2026-12-31T03:10:00Z,2026-12-30,HOU,Houston Rockets,GSW,Golden State Warriors,Away,Yes,-4.5,219.9
-2026-12-31T18:10:00Z,2026-12-31,CHA,Charlotte Hornets,SAS,San Antonio Spurs,Home,No,8.7,209.8
-2026-12-31T18:10:00Z,2026-12-31,SAS,San Antonio Spurs,CHA,Charlotte Hornets,Away,Yes,-8.7,209.8
+2026-12-31T03:10:00Z,2026-12-30,GSW,Golden State Warriors,HOU,Houston Rockets,Home,No,4.6,219.9
+2026-12-31T03:10:00Z,2026-12-30,HOU,Houston Rockets,GSW,Golden State Warriors,Away,Yes,-4.6,219.9
+2026-12-31T18:10:00Z,2026-12-31,CHA,Charlotte Hornets,SAS,San Antonio Spurs,Home,No,8.7,210.1
+2026-12-31T18:10:00Z,2026-12-31,SAS,San Antonio Spurs,CHA,Charlotte Hornets,Away,Yes,-8.7,210.1
 2026-12-31T20:10:00Z,2026-12-31,ATL,Atlanta Hawks,MIL,Milwaukee Bucks,Home,Yes,-9.4,228.4
 2026-12-31T20:10:00Z,2026-12-31,MIL,Milwaukee Bucks,ATL,Atlanta Hawks,Away,No,9.4,228.4
-2026-12-31T20:10:00Z,2026-12-31,CLE,Cleveland Cavaliers,LAC,Los Angeles Clippers,Home,Yes,-11.5,229.8
-2026-12-31T20:10:00Z,2026-12-31,LAC,Los Angeles Clippers,CLE,Cleveland Cavaliers,Away,No,11.5,229.8
-2026-12-31T20:10:00Z,2026-12-31,IND,Indiana Pacers,ORL,Orlando Magic,Home,Yes,-2.6,219
-2026-12-31T20:10:00Z,2026-12-31,ORL,Orlando Magic,IND,Indiana Pacers,Away,No,2.6,219
-2026-12-31T21:10:00Z,2026-12-31,MIN,Minnesota Timberwolves,DEN,Denver Nuggets,Home,No,1.1,228.9
-2026-12-31T21:10:00Z,2026-12-31,DEN,Denver Nuggets,MIN,Minnesota Timberwolves,Away,Yes,-1.1,228.9
-2027-01-01T01:10:00Z,2026-12-31,NOP,New Orleans Pelicans,LAL,Los Angeles Lakers,Home,No,12.2,228.6
-2027-01-01T01:10:00Z,2026-12-31,LAL,Los Angeles Lakers,NOP,New Orleans Pelicans,Away,Yes,-12.2,228.6
-2027-01-01T01:10:00Z,2026-12-31,OKC,Oklahoma City Thunder,MIA,Miami Heat,Home,Yes,-2.2,230.2
-2027-01-01T01:10:00Z,2026-12-31,MIA,Miami Heat,OKC,Oklahoma City Thunder,Away,No,2.2,230.2
+2026-12-31T20:10:00Z,2026-12-31,CLE,Cleveland Cavaliers,LAC,Los Angeles Clippers,Home,Yes,-11.5,230
+2026-12-31T20:10:00Z,2026-12-31,LAC,Los Angeles Clippers,CLE,Cleveland Cavaliers,Away,No,11.5,230
+2026-12-31T20:10:00Z,2026-12-31,IND,Indiana Pacers,ORL,Orlando Magic,Home,Yes,-2.5,218.7
+2026-12-31T20:10:00Z,2026-12-31,ORL,Orlando Magic,IND,Indiana Pacers,Away,No,2.5,218.7
+2026-12-31T21:10:00Z,2026-12-31,MIN,Minnesota Timberwolves,DEN,Denver Nuggets,Home,No,0.6,229.2
+2026-12-31T21:10:00Z,2026-12-31,DEN,Denver Nuggets,MIN,Minnesota Timberwolves,Away,Yes,-0.6,229.2
+2027-01-01T01:10:00Z,2026-12-31,NOP,New Orleans Pelicans,LAL,Los Angeles Lakers,Home,No,11.8,227.6
+2027-01-01T01:10:00Z,2026-12-31,LAL,Los Angeles Lakers,NOP,New Orleans Pelicans,Away,Yes,-11.8,227.6
+2027-01-01T01:10:00Z,2026-12-31,OKC,Oklahoma City Thunder,MIA,Miami Heat,Home,Yes,-2.1,230.3
+2027-01-01T01:10:00Z,2026-12-31,MIA,Miami Heat,OKC,Oklahoma City Thunder,Away,No,2.1,230.3
