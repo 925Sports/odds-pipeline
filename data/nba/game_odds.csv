@@ -9,9 +9,9 @@ Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
 2026-12-31T21:10:00Z,2026-12-31,DEN,Denver Nuggets,MIN,Minnesota Timberwolves,Away,Yes,-1.9,230.3
 2026-12-31T23:10:00Z,2026-12-31,SAC,Sacramento Kings,BKN,Brooklyn Nets,Home,No,5.2,224.8
 2026-12-31T23:10:00Z,2026-12-31,BKN,Brooklyn Nets,SAC,Sacramento Kings,Away,Yes,-5.2,224.8
-2027-01-01T01:10:00Z,2026-12-31,NOP,New Orleans Pelicans,LAL,Los Angeles Lakers,Home,No,10.5,226.9
-2027-01-01T01:10:00Z,2026-12-31,LAL,Los Angeles Lakers,NOP,New Orleans Pelicans,Away,Yes,-10.5,226.9
-2027-01-01T01:10:00Z,2026-12-31,OKC,Oklahoma City Thunder,MIA,Miami Heat,Home,Yes,-2.3,226.6
-2027-01-01T01:10:00Z,2026-12-31,MIA,Miami Heat,OKC,Oklahoma City Thunder,Away,No,2.3,226.6
-2027-01-01T02:10:00Z,2026-12-31,PHX,Phoenix Suns,NYK,New York Knicks,Home,No,2.5,213.7
-2027-01-01T02:10:00Z,2026-12-31,NYK,New York Knicks,PHX,Phoenix Suns,Away,Yes,-2.5,213.7
+2027-01-01T01:10:00Z,2026-12-31,NOP,New Orleans Pelicans,LAL,Los Angeles Lakers,Home,No,11,225.5
+2027-01-01T01:10:00Z,2026-12-31,LAL,Los Angeles Lakers,NOP,New Orleans Pelicans,Away,Yes,-11,225.5
+2027-01-01T01:10:00Z,2026-12-31,OKC,Oklahoma City Thunder,MIA,Miami Heat,Home,Yes,-2.2,226
+2027-01-01T01:10:00Z,2026-12-31,MIA,Miami Heat,OKC,Oklahoma City Thunder,Away,No,2.2,226
+2027-01-01T02:10:00Z,2026-12-31,PHX,Phoenix Suns,NYK,New York Knicks,Home,No,2.5,213.8
+2027-01-01T02:10:00Z,2026-12-31,NYK,New York Knicks,PHX,Phoenix Suns,Away,Yes,-2.5,213.8
