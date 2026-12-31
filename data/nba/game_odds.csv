@@ -1,14 +1,14 @@
 Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
-2026-12-31T18:10:00Z,2026-12-31,CHA,Charlotte Hornets,SAS,San Antonio Spurs,Home,No,9,206.6
-2026-12-31T18:10:00Z,2026-12-31,SAS,San Antonio Spurs,CHA,Charlotte Hornets,Away,Yes,-9,206.6
+2026-12-31T18:10:00Z,2026-12-31,CHA,Charlotte Hornets,SAS,San Antonio Spurs,Home,No,8.8,206.3
+2026-12-31T18:10:00Z,2026-12-31,SAS,San Antonio Spurs,CHA,Charlotte Hornets,Away,Yes,-8.8,206.3
 2026-12-31T20:10:00Z,2026-12-31,ATL,Atlanta Hawks,MIL,Milwaukee Bucks,Home,Yes,-10.5,228.8
 2026-12-31T20:10:00Z,2026-12-31,MIL,Milwaukee Bucks,ATL,Atlanta Hawks,Away,No,10.5,228.8
 2026-12-31T20:10:00Z,2026-12-31,CLE,Cleveland Cavaliers,LAC,Los Angeles Clippers,Home,Yes,-11.5,229.5
 2026-12-31T20:10:00Z,2026-12-31,LAC,Los Angeles Clippers,CLE,Cleveland Cavaliers,Away,No,11.5,229.5
-2026-12-31T20:10:00Z,2026-12-31,IND,Indiana Pacers,ORL,Orlando Magic,Home,Yes,-2.2,217.3
-2026-12-31T20:10:00Z,2026-12-31,ORL,Orlando Magic,IND,Indiana Pacers,Away,No,2.2,217.3
-2026-12-31T21:10:00Z,2026-12-31,MIN,Minnesota Timberwolves,DEN,Denver Nuggets,Home,No,2,230.7
-2026-12-31T21:10:00Z,2026-12-31,DEN,Denver Nuggets,MIN,Minnesota Timberwolves,Away,Yes,-2,230.7
+2026-12-31T20:10:00Z,2026-12-31,IND,Indiana Pacers,ORL,Orlando Magic,Home,Yes,-2,217.3
+2026-12-31T20:10:00Z,2026-12-31,ORL,Orlando Magic,IND,Indiana Pacers,Away,No,2,217.3
+2026-12-31T21:10:00Z,2026-12-31,MIN,Minnesota Timberwolves,DEN,Denver Nuggets,Home,No,2.1,230.7
+2026-12-31T21:10:00Z,2026-12-31,DEN,Denver Nuggets,MIN,Minnesota Timberwolves,Away,Yes,-2.1,230.7
 2026-12-31T23:10:00Z,2026-12-31,SAC,Sacramento Kings,BKN,Brooklyn Nets,Home,No,5,224.9
 2026-12-31T23:10:00Z,2026-12-31,BKN,Brooklyn Nets,SAC,Sacramento Kings,Away,Yes,-5,224.9
 2027-01-01T01:10:00Z,2026-12-31,NOP,New Orleans Pelicans,LAL,Los Angeles Lakers,Home,No,10.6,226.8
