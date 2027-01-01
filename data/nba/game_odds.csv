@@ -1,13 +1,13 @@
 Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
-2027-01-01T22:10:00Z,2027-01-01,WAS,Washington Wizards,SAS,San Antonio Spurs,Home,No,12.5,217.6
-2027-01-01T22:10:00Z,2027-01-01,SAS,San Antonio Spurs,WAS,Washington Wizards,Away,Yes,-12.5,217.6
-2027-01-02T00:40:00Z,2027-01-01,TOR,Toronto Raptors,LAC,Los Angeles Clippers,Home,Yes,-8.5,217.5
-2027-01-02T00:40:00Z,2027-01-01,LAC,Los Angeles Clippers,TOR,Toronto Raptors,Away,No,8.5,217.5
-2027-01-02T00:40:00Z,2027-01-01,DET,Detroit Pistons,ORL,Orlando Magic,Home,Yes,-7.2,210.1
-2027-01-02T00:40:00Z,2027-01-01,ORL,Orlando Magic,DET,Detroit Pistons,Away,No,7.2,210.1
-2027-01-02T01:10:00Z,2027-01-01,MIL,Milwaukee Bucks,PHI,Philadelphia 76ers,Home,No,11.2,226.3
-2027-01-02T01:10:00Z,2027-01-01,PHI,Philadelphia 76ers,MIL,Milwaukee Bucks,Away,Yes,-11.2,226.3
-2027-01-02T01:40:00Z,2027-01-01,HOU,Houston Rockets,DAL,Dallas Mavericks,Home,Yes,-14.9,220.6
-2027-01-02T01:40:00Z,2027-01-01,DAL,Dallas Mavericks,HOU,Houston Rockets,Away,No,14.9,220.6
-2027-01-02T02:40:00Z,2027-01-01,UTA,Utah Jazz,BOS,Boston Celtics,Home,No,7.8,224.4
-2027-01-02T02:40:00Z,2027-01-01,BOS,Boston Celtics,UTA,Utah Jazz,Away,Yes,-7.8,224.4
+2027-01-01T22:10:00Z,2027-01-01,WAS,Washington Wizards,SAS,San Antonio Spurs,Home,No,12.6,218
+2027-01-01T22:10:00Z,2027-01-01,SAS,San Antonio Spurs,WAS,Washington Wizards,Away,Yes,-12.6,218
+2027-01-02T00:40:00Z,2027-01-01,TOR,Toronto Raptors,LAC,Los Angeles Clippers,Home,Yes,-8.6,217.6
+2027-01-02T00:40:00Z,2027-01-01,LAC,Los Angeles Clippers,TOR,Toronto Raptors,Away,No,8.6,217.6
+2027-01-02T00:40:00Z,2027-01-01,DET,Detroit Pistons,ORL,Orlando Magic,Home,Yes,-6.9,210.6
+2027-01-02T00:40:00Z,2027-01-01,ORL,Orlando Magic,DET,Detroit Pistons,Away,No,6.9,210.6
+2027-01-02T01:10:00Z,2027-01-01,MIL,Milwaukee Bucks,PHI,Philadelphia 76ers,Home,No,11.2,226.6
+2027-01-02T01:10:00Z,2027-01-01,PHI,Philadelphia 76ers,MIL,Milwaukee Bucks,Away,Yes,-11.2,226.6
+2027-01-02T01:40:00Z,2027-01-01,HOU,Houston Rockets,DAL,Dallas Mavericks,Home,Yes,-14.7,220.6
+2027-01-02T01:40:00Z,2027-01-01,DAL,Dallas Mavericks,HOU,Houston Rockets,Away,No,14.7,220.6
+2027-01-02T02:40:00Z,2027-01-01,UTA,Utah Jazz,BOS,Boston Celtics,Home,No,8.5,225.5
+2027-01-02T02:40:00Z,2027-01-01,BOS,Boston Celtics,UTA,Utah Jazz,Away,Yes,-8.5,225.5
