@@ -1,7 +1,7 @@
 Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
-2027-01-01T02:11:00Z,2026-12-31,PHX,Phoenix Suns,NYK,New York Knicks,Home,No,1.5,214.5
-2027-01-01T02:11:00Z,2026-12-31,NYK,New York Knicks,PHX,Phoenix Suns,Away,Yes,-1.5,214.5
-2027-01-02T01:40:00Z,2027-01-01,HOU,Houston Rockets,DAL,Dallas Mavericks,Home,Yes,-16.5,221.9
-2027-01-02T01:40:00Z,2027-01-01,DAL,Dallas Mavericks,HOU,Houston Rockets,Away,No,16.5,221.9
-2027-01-02T02:40:00Z,2027-01-01,UTA,Utah Jazz,BOS,Boston Celtics,Home,No,7,223.8
-2027-01-02T02:40:00Z,2027-01-01,BOS,Boston Celtics,UTA,Utah Jazz,Away,Yes,-7,223.8
+2027-01-01T02:11:00Z,2026-12-31,PHX,Phoenix Suns,NYK,New York Knicks,Home,No,1.5,215
+2027-01-01T02:11:00Z,2026-12-31,NYK,New York Knicks,PHX,Phoenix Suns,Away,Yes,-1.5,215
+2027-01-02T01:40:00Z,2027-01-01,HOU,Houston Rockets,DAL,Dallas Mavericks,Home,Yes,-15.8,221.1
+2027-01-02T01:40:00Z,2027-01-01,DAL,Dallas Mavericks,HOU,Houston Rockets,Away,No,15.8,221.1
+2027-01-02T02:40:00Z,2027-01-01,UTA,Utah Jazz,BOS,Boston Celtics,Home,No,7.2,224.2
+2027-01-02T02:40:00Z,2027-01-01,BOS,Boston Celtics,UTA,Utah Jazz,Away,Yes,-7.2,224.2
