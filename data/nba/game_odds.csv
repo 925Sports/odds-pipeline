@@ -3,17 +3,19 @@ Commence Time,Date,Team,Team Name,Opponent,Opponent Name,Location,Fav,Spread,O/U
 2027-01-02T18:10:00Z,2027-01-02,CLE,Cleveland Cavaliers,CHA,Charlotte Hornets,Away,Yes,-2.6,217.4
 2027-01-02T22:10:00Z,2027-01-02,DEN,Denver Nuggets,NYK,New York Knicks,Home,Yes,-4.8,225.7
 2027-01-02T22:10:00Z,2027-01-02,NYK,New York Knicks,DEN,Denver Nuggets,Away,No,4.8,225.7
-2027-01-03T00:10:00Z,2027-01-02,NOP,New Orleans Pelicans,MIA,Miami Heat,Home,No,5.9,231.4
-2027-01-03T00:10:00Z,2027-01-02,MIA,Miami Heat,NOP,New Orleans Pelicans,Away,Yes,-5.9,231.4
-2027-01-03T00:10:00Z,2027-01-02,IND,Indiana Pacers,MIN,Minnesota Timberwolves,Home,No,2.8,226.5
-2027-01-03T00:10:00Z,2027-01-02,MIN,Minnesota Timberwolves,IND,Indiana Pacers,Away,Yes,-2.8,226.5
-2027-01-03T00:40:00Z,2027-01-02,ATL,Atlanta Hawks,DAL,Dallas Mavericks,Home,Yes,-7.5,224.4
-2027-01-03T00:40:00Z,2027-01-02,DAL,Dallas Mavericks,ATL,Atlanta Hawks,Away,No,7.5,224.4
-2027-01-03T01:10:00Z,2027-01-02,OKC,Oklahoma City Thunder,UTA,Utah Jazz,Home,Yes,-11.8,230.6
-2027-01-03T01:10:00Z,2027-01-02,UTA,Utah Jazz,OKC,Oklahoma City Thunder,Away,No,11.8,230.6
-2027-01-03T01:10:00Z,2027-01-02,CHI,Chicago Bulls,LAL,Los Angeles Lakers,Home,No,7.2,232.7
-2027-01-03T01:10:00Z,2027-01-02,LAL,Los Angeles Lakers,CHI,Chicago Bulls,Away,Yes,-7.2,232.7
+2027-01-03T00:10:00Z,2027-01-02,NOP,New Orleans Pelicans,MIA,Miami Heat,Home,No,6.3,231.2
+2027-01-03T00:10:00Z,2027-01-02,MIA,Miami Heat,NOP,New Orleans Pelicans,Away,Yes,-6.3,231.2
+2027-01-03T00:10:00Z,2027-01-02,IND,Indiana Pacers,MIN,Minnesota Timberwolves,Home,No,2.7,226.5
+2027-01-03T00:10:00Z,2027-01-02,MIN,Minnesota Timberwolves,IND,Indiana Pacers,Away,Yes,-2.7,226.5
+2027-01-03T00:40:00Z,2027-01-02,ATL,Atlanta Hawks,DAL,Dallas Mavericks,Home,Yes,-6.5,225.3
+2027-01-03T00:40:00Z,2027-01-02,DAL,Dallas Mavericks,ATL,Atlanta Hawks,Away,No,6.5,225.3
+2027-01-03T01:10:00Z,2027-01-02,OKC,Oklahoma City Thunder,UTA,Utah Jazz,Home,Yes,-11.5,230.7
+2027-01-03T01:10:00Z,2027-01-02,UTA,Utah Jazz,OKC,Oklahoma City Thunder,Away,No,11.5,230.7
+2027-01-03T01:10:00Z,2027-01-02,CHI,Chicago Bulls,LAL,Los Angeles Lakers,Home,No,7.3,232.8
+2027-01-03T01:10:00Z,2027-01-02,LAL,Los Angeles Lakers,CHI,Chicago Bulls,Away,Yes,-7.3,232.8
 2027-01-03T01:40:00Z,2027-01-02,GSW,Golden State Warriors,BKN,Brooklyn Nets,Home,Yes,-8.7,226
 2027-01-03T01:40:00Z,2027-01-02,BKN,Brooklyn Nets,GSW,Golden State Warriors,Away,No,8.7,226
-2027-01-03T02:10:00Z,2027-01-02,PHX,Phoenix Suns,SAC,Sacramento Kings,Home,Yes,-12.8,225.1
-2027-01-03T02:10:00Z,2027-01-02,SAC,Sacramento Kings,PHX,Phoenix Suns,Away,No,12.8,225.1
+2027-01-03T02:10:00Z,2027-01-02,PHX,Phoenix Suns,SAC,Sacramento Kings,Home,Yes,-12.9,225.1
+2027-01-03T02:10:00Z,2027-01-02,SAC,Sacramento Kings,PHX,Phoenix Suns,Away,No,12.9,225.1
+2027-01-03T03:10:00Z,2027-01-02,POR,Portland Trail Blazers,BOS,Boston Celtics,Home,No,2.3,216.4
+2027-01-03T03:10:00Z,2027-01-02,BOS,Boston Celtics,POR,Portland Trail Blazers,Away,Yes,-2.3,216.4
